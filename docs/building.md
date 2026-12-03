@@ -132,7 +132,7 @@ tests.
 - Linux: a fresh clone builds in an Ubuntu 22.04 container, with the linter and
   all unit tests passing. The `.deb` was installed on a clean Ubuntu 24.04
   container, where the app opened and created an encrypted vault. The `.rpm`
-  installs on Fedora.
+  does the same on Fedora 45.
 
 Not yet verified:
 
