@@ -64,13 +64,12 @@ Commit both files.
 ## Linux
 
 - Needs WebKitGTK 4.1 and the usual GTK development packages.
-- Output: `.deb`, `.rpm` and AppImage.
+- Output: `.deb`, `.rpm`, AppImage and an Arch package with its PKGBUILD.
 - Flatpak is not produced by Tauri's bundler. A manifest that repackages the
   `.deb` is in `packaging/flatpak/`, with build instructions at the top of
   the file. It has not been built yet.
-- Distributions ship different WebKitGTK versions. Test on at least Ubuntu
-  LTS, Fedora and an Arch-based distribution before a release. This has not
-  been done yet.
+- Distributions ship different WebKitGTK versions. Build on the oldest one you
+  support (Ubuntu 22.04 here) and test on newer ones before a release.
 
 ## Android
 
@@ -130,6 +129,10 @@ tests.
   release APK was opened, but the steps above were run on a debug build.
 - The Android app has no network permission, and a connection attempted as the
   app's user is refused by the system.
+- Linux: a fresh clone builds in an Ubuntu 22.04 container, with the linter and
+  all unit tests passing. The `.deb` was installed on a clean Ubuntu 24.04
+  container, where the app opened and created an encrypted vault. The `.rpm`
+  installs on Fedora.
 
 Not yet verified:
 
@@ -137,4 +140,7 @@ Not yet verified:
 - A full manual pass through every screen in the packaged app with real data.
 - Android on a physical phone, and reminders on Android. The APK is signed with
   a development key, not a release key.
-- macOS, Linux and Flatpak builds, and the CI workflow.
+- macOS, which needs a Mac or the CI workflow to build.
+- Linux on a real desktop, including file dialogs, printing and notifications.
+  The AppImage, the Arch package and Flatpak have not been run.
+- The CI workflow, which needs the repository to be on GitHub.
