@@ -1,0 +1,212 @@
+/*
+ * Ledgerly design tokens.
+ *
+ * The look borrows from a paper ledger: ruled lines instead of boxes, figures
+ * in aligned columns, one ink colour and one accent. Fonts are bundled with
+ * the app, so nothing is fetched from the network.
+ */
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+
+:root {
+  color-scheme: light;
+  --paper: #f5f6f3;
+  --surface: #ffffff;
+  --sunken: #eceee9;
+  --ink: #17211c;
+  --muted: #5a6760;
+  --rule: #dadfd9;
+  --accent: #1b5e45;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2efe8;
+  --negative: #a6382b;
+  --negative-soft: #f7e6e3;
+  --caution: #8a5a00;
+  --caution-soft: #f6ecd6;
+  --overlay: rgb(23 33 28 / 0.42);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1412;
+  --surface: #161c19;
+  --sunken: #1d2521;
+  --ink: #e7ece8;
+  --muted: #98a59e;
+  --rule: #29332e;
+  --accent: #6cc7a0;
+  --accent-ink: #0b1d15;
+  --accent-soft: #1a3329;
+  --negative: #ea9082;
+  --negative-soft: #3a1f1b;
+  --caution: #e0b45c;
+  --caution-soft: #3a2e14;
+  --overlay: rgb(0 0 0 / 0.6);
+}
+
+/*
+ * AMOLED dark: a pure black page, so OLED screens switch those pixels off.
+ * Surfaces sit just above black so panels and rows can still be told apart.
+ */
+[data-theme="amoled"] {
+  color-scheme: dark;
+  --paper: #000000;
+  --surface: #0a0c0b;
+  --sunken: #151a17;
+  --ink: #eef2ef;
+  --muted: #9aa7a0;
+  --rule: #262e2a;
+  --accent: #6cc7a0;
+  --accent-ink: #04120c;
+  --accent-soft: #12281f;
+  --negative: #ea9082;
+  --negative-soft: #2e1714;
+  --caution: #e0b45c;
+  --caution-soft: #2c230f;
+  --overlay: rgb(0 0 0 / 0.75);
+}
+
+/* Expose the tokens to Tailwind as colour utilities: bg-paper, text-muted. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-overlay: var(--overlay);
+
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  /* One focus style for everything that can take the keyboard. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@layer components {
+  /* Dialogs stay below the phone's status bar and above its keyboard. */
+  .dialog-height {
+    max-height: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - 2rem);
+  }
+
+  /* Figures line up in columns when every digit has the same width. */
+  .figure {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+    white-space: nowrap;
+  }
+
+  /* A table drawn like a ledger page: rules between rows, no cell boxes. */
+  .ledger {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ledger th {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--ink);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .ledger td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+
+  .ledger th.figure,
+  .ledger td.figure {
+    text-align: right;
+  }
+
+  .ledger tbody tr:hover {
+    background: var(--sunken);
+  }
+}
+
+/* Dialogs and toasts ease in so it is clear where they came from. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+dialog[open] {
+  animation: rise-in 140ms ease-out;
+}
+
+dialog[open]::backdrop {
+  animation: fade-in 140ms ease-out;
+}
+
+[role="status"],
+[role="alert"] {
+  animation: rise-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Reports are printed, or saved as PDF, straight from the screen. */
+@media print {
+  html {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

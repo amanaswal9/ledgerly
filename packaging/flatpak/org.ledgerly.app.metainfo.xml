@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Store listing details for Flatpak and other Linux software centres. -->
+<component type="desktop-application">
+  <id>org.ledgerly.app</id>
+  <name>Ledgerly</name>
+  <summary>Personal finance that stays on your device</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      Ledgerly records income, spending, budgets, savings goals, investments and recurring
+      payments. Everything is stored on your own device. There is no account to create, and
+      the app makes no network requests.
+    </p>
+    <p>
+      An optional passphrase encrypts the whole database, and backups are always encrypted.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.ledgerly.app.desktop</launchable>
+  <categories>
+    <category>Office</category>
+    <category>Finance</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-03" />
+  </releases>
+</component>

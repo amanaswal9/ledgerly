@@ -1,0 +1,7 @@
+# Store text with the same line endings on every system.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.ico binary
+*.icns binary
+*.jar binary

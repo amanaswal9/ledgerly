@@ -1,0 +1,6 @@
+/src/main/java/org/ledgerly/app/generated
+/src/main/jniLibs/
+/src/main/assets/tauri.conf.json
+/tauri.build.gradle.kts
+/proguard-tauri.pro
+/tauri.properties

@@ -1,0 +1,22 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.log
+.DS_Store
+
+# Never commit anything that could hold personal data or signing material.
+*.ledgerly
+*.ledgerly-backup
+*.vault
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.keystore
+*.jks
+.env
+.env.*
+
+# End-to-end test output
+test-results/
+playwright-report/

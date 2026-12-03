@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The only window may call core APIs, open native file dialogs and show local notifications. Nothing else is granted: no shell, no HTTP, no arbitrary filesystem access.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save", "notification:default"]
+}
