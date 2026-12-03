@@ -56,8 +56,11 @@ Commit both files.
 - Build both with `npm run tauri build -- --target universal-apple-darwin`
   after adding both Rust targets with rustup.
 - Output: a `.app` bundle and a `.dmg`.
-- Distribution outside the App Store needs an Apple Developer ID certificate
-  and notarisation, or users must right-click and choose Open on first launch.
+- Builds are ad-hoc signed, which is free and stops Apple Silicon Macs from
+  reporting the app as damaged. It does not identify the publisher, so users
+  must allow the app under System Settings, Privacy & Security, on first launch.
+- Avoiding that step needs a paid Apple Developer ID certificate and
+  notarisation.
   Tauri reads the signing identity from environment variables at build time.
   Never commit certificates or passwords.
 
@@ -105,9 +108,9 @@ npm run tauri android build -- --apk
 
 `.github/workflows/build.yml` runs the tests and builds Windows, macOS,
 Linux and Android packages on GitHub's hosted runners, which are free for
-public repositories. Packages are uploaded as workflow artifacts. They are
-unsigned until signing secrets are added. The workflow has not run yet, so
-expect to adjust it on the first push.
+public repositories. Packages are uploaded as workflow artifacts. They
+carry no publisher signature until signing secrets are added, and the APK
+cannot be installed until it is signed.
 
 ## End-to-end tests
 
@@ -133,6 +136,8 @@ tests.
   all unit tests passing. The `.deb` was installed on a clean Ubuntu 24.04
   container, where the app opened and created an encrypted vault. The `.rpm`
   does the same on Fedora 45.
+- The CI workflow passes its tests and builds Windows, macOS, Linux and Android
+  packages.
 
 Not yet verified:
 
@@ -140,7 +145,7 @@ Not yet verified:
 - A full manual pass through every screen in the packaged app with real data.
 - Android on a physical phone, and reminders on Android. The APK is signed with
   a development key, not a release key.
-- macOS, which needs a Mac or the CI workflow to build.
+- macOS beyond building: the CI workflow produces it, but nobody has opened it
+  on a Mac.
 - Linux on a real desktop, including file dialogs, printing and notifications.
   The AppImage, the Arch package and Flatpak have not been run.
-- The CI workflow, which needs the repository to be on GitHub.
