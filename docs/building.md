@@ -112,6 +112,19 @@ public repositories. Packages are uploaded as workflow artifacts. They
 carry no publisher signature until signing secrets are added, and the APK
 cannot be installed until it is signed.
 
+## Making a release
+
+1. Set the new version in `package.json`, `src-tauri/Cargo.toml` and
+   `src-tauri/tauri.conf.json`.
+2. Write the notes in `docs/releases/`, in a file named after the tag, such as
+   `v0.1.0.md`.
+3. Commit, then push a tag with the same name.
+4. The workflow builds everything, installs and opens the Windows and macOS
+   packages, and creates a draft release with checksums.
+5. Check the draft on GitHub and publish it by hand.
+
+The Android package is left out until it is signed with a release key.
+
 ## End-to-end tests
 
 `npm run test:e2e` drives the interface in the installed Microsoft Edge

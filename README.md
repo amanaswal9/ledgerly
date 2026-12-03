@@ -18,6 +18,12 @@ device.
 There is no server. Nobody operates infrastructure for Ledgerly, so there is
 nothing to shut down, breach or subpoena.
 
+## Download
+
+Installers are on the
+[releases page](https://github.com/amanaswal9/ledgerly/releases), with notes on
+which file to choose. You can also build the app yourself, as described below.
+
 ## Features
 
 - Accounts and wallets with balances derived from one ledger
