@@ -170,10 +170,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
+      # The Linux build keeps its own tools, also AppImages, next to the
+      # packages. Matching on the app name leaves them out.
       - name: Collect the installers
         run: |
           mkdir release
-          find artifacts -type f \( -name "*-setup.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" \) -exec cp {} release/ \;
+          find artifacts -type f -name "Ledgerly*" \( -name "*-setup.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" \) -exec cp {} release/ \;
           cd release
           ls -l
           # One file of each kind, or something went missing.
