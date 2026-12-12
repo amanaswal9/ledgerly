@@ -1,3 +1,4 @@
+// Reading CSV files, and turning their rows into entries.
 import { describe, expect, it } from "vitest";
 import type { Account, Category } from "@/lib/api";
 import { detectDelimiter, parseCsv } from "./csv";

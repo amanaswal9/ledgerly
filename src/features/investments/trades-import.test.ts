@@ -1,3 +1,4 @@
+// Turning CSV rows into trades, including files Ledgerly exported itself.
 import { describe, expect, it } from "vitest";
 import { parseCsv } from "@/features/transactions/csv";
 import { buildTradeRows, guessTradeMapping, parseTradeDate } from "./trades-import";

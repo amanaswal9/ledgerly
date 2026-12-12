@@ -6,6 +6,7 @@
 import { z } from "zod";
 import type { Account, Category, TransactionInput, TransactionKind } from "@/lib/api";
 import { parseMoney } from "@/lib/money";
+import { unguardCell } from "@/lib/spreadsheet";
 
 const recordId = z.number().int().positive();
 
@@ -166,7 +167,7 @@ export function buildImportRows(
   const { mapping } = options;
   const cell = (row: string[], field: ImportField) => {
     const index = mapping[field];
-    return index === undefined ? "" : (row[index] ?? "").trim();
+    return index === undefined ? "" : unguardCell((row[index] ?? "").trim());
   };
   const accountNamed = (name: string) =>
     accounts.find((account) => account.name.toLowerCase() === name.toLowerCase());

@@ -1,5 +1,5 @@
 import type { AssetKind } from "@/lib/api";
-import { currencyInfo } from "@/lib/money";
+import { decimalSeparator, formatDecimalMoney } from "@/lib/money";
 
 // Display names for the asset types, in the order the picker shows them.
 export const assetKindLabels: Record<AssetKind, string> = {
@@ -19,16 +19,20 @@ export const assetKindLabels: Record<AssetKind, string> = {
 // are kept, which is enough for fund NAVs; anything finer is rounded for
 // display only.
 export function formatUnitPrice(text: string, currency: string): string {
-  const { symbol, minorUnits } = currencyInfo(currency);
-  const formatted = new Intl.NumberFormat(undefined, {
-    minimumFractionDigits: minorUnits,
-    maximumFractionDigits: Math.max(minorUnits, 4),
-  }).format(Number(text));
-  return `${symbol}${formatted}`;
+  return formatDecimalMoney(Number(text), currency, 4);
 }
 
-// True for a positive decimal such as "12", "0.015" or "1523.45".
-export function isPositiveDecimal(text: string): boolean {
-  const trimmed = text.trim();
-  return /^\d+(\.\d+)?$/.test(trimmed) && Number(trimmed) > 0;
+// Reads a typed quantity or unit price, such as "12" or "0.015", into plain
+// decimal text. Returns null unless it is a number above zero. Grouping is not
+// accepted: with fractions of a unit, "1,234" could mean two different things.
+export function readPositiveDecimal(text: string): string | null {
+  const [whole, fraction, ...rest] = text.trim().split(decimalSeparator());
+  const plain = fraction === undefined ? whole : `${whole}.${fraction}`;
+  const valid = rest.length === 0 && /^\d+(\.\d+)?$/.test(plain) && Number(plain) > 0;
+  return valid ? plain : null;
+}
+
+// Shows plain decimal text with the decimal mark the user types.
+export function toTypedDecimal(plain: string): string {
+  return plain.replace(".", decimalSeparator());
 }

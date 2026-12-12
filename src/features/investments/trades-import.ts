@@ -5,7 +5,8 @@
 // is wrong with a row before anything is saved.
 import { z } from "zod";
 import type { AssetKind, TradeImportRow } from "@/lib/api";
-import { currencies, parseMoney } from "@/lib/money";
+import { currencies, parseMoney, plainNumber } from "@/lib/money";
+import { unguardCell } from "@/lib/spreadsheet";
 
 // The pieces of a trade a CSV column can be mapped to.
 export const tradeFields = [
@@ -160,7 +161,7 @@ function positiveDecimal(label: string) {
 // What a row must look like before it is sent to the backend. The backend
 // checks everything again, including whether a sale is covered by earlier
 // purchases, which cannot be known from one row alone.
-export const tradeRowSchema = z.object({
+const tradeRowSchema = z.object({
   assetName: z.string().trim().min(1, "The asset name is missing."),
   kind: z.enum(assetKinds, { error: "The asset type is not one Ledgerly knows." }),
   symbol: z.string().nullable(),
@@ -176,9 +177,10 @@ export const tradeRowSchema = z.object({
   notes: z.string().nullable(),
 });
 
-// Removes spaces and grouping commas from a number as typed: "1,250.50".
+// Removes spaces and grouping from a number: "1,250.50" becomes "1250.50". Text
+// that is not a number is passed through so the schema can reject it.
 function tidyNumber(text: string): string {
-  return text.replace(/[\s,]/g, "");
+  return plainNumber(text) ?? text.trim();
 }
 
 // Reads the fees cell into minor units. Returns null when it is not an amount.
@@ -198,7 +200,7 @@ export function buildTradeRows(dataRows: string[][], options: TradeImportOptions
   const { mapping } = options;
   const cell = (row: string[], field: TradeField): string => {
     const column = mapping[field];
-    return column === undefined ? "" : (row[column] ?? "").trim();
+    return column === undefined ? "" : unguardCell((row[column] ?? "").trim());
   };
 
   return dataRows.map((row, index) => {

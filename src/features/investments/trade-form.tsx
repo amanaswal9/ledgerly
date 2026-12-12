@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DateField, MoneyField, TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { isPositiveDecimal } from "./asset-kinds";
+import { readPositiveDecimal, toTypedDecimal } from "./asset-kinds";
 
 interface TradeFormProps {
   asset: Holding;
@@ -28,13 +28,16 @@ export function TradeForm({ asset, onClose, onSaved }: TradeFormProps) {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const quantityError = quantity !== "" && !isPositiveDecimal(quantity);
-  const priceError = unitPrice !== "" && !isPositiveDecimal(unitPrice);
-  const valid =
-    isPositiveDecimal(quantity) && isPositiveDecimal(unitPrice) && fees !== null && tradedOn !== "";
+  // Quantities and prices stay as decimal text, never as floating-point
+  // numbers, so long fractions are not rounded.
+  const readQuantity = readPositiveDecimal(quantity);
+  const readPrice = readPositiveDecimal(unitPrice);
+  const quantityError = quantity !== "" && readQuantity === null;
+  const priceError = unitPrice !== "" && readPrice === null;
+  const valid = readQuantity !== null && readPrice !== null && fees !== null && tradedOn !== "";
 
   const save = async () => {
-    if (!valid || fees === null) {
+    if (readQuantity === null || readPrice === null || fees === null || !valid) {
       return;
     }
     setBusy(true);
@@ -42,8 +45,8 @@ export function TradeForm({ asset, onClose, onSaved }: TradeFormProps) {
       await investmentsApi.saveTrade({
         assetId: asset.id,
         side,
-        quantity: quantity.trim(),
-        unitPrice: unitPrice.trim(),
+        quantity: readQuantity,
+        unitPrice: readPrice,
         fees,
         tradedOn,
         notes: notes || null,
@@ -92,7 +95,11 @@ export function TradeForm({ asset, onClose, onSaved }: TradeFormProps) {
           value={quantity}
           onChange={(event) => setQuantity(event.target.value)}
           error={quantityError ? "Enter a number greater than zero." : null}
-          hint={side === "sell" ? `You hold ${asset.quantity}.` : "Fractions are fine, such as 0.015."}
+          hint={
+            side === "sell"
+              ? `You hold ${toTypedDecimal(asset.quantity)}.`
+              : `Fractions are fine, such as ${toTypedDecimal("0.015")}.`
+          }
           required
           autoFocus
         />

@@ -4,6 +4,7 @@ import { settings as settingsApi } from "@/lib/api";
 import type { SettingKey } from "@/lib/api";
 import { setDateStyle, setFinancialYearStart } from "@/lib/dates";
 import type { DateStyle } from "@/lib/dates";
+import { setNumberLocale } from "@/lib/money";
 
 // "amoled" is the dark theme on a pure black background. "system" follows
 // the device and picks between light and dark.
@@ -43,8 +44,21 @@ export function storedTheme(): Theme {
 export function applyTheme(theme: Theme) {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const resolved = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
-  document.documentElement.dataset.theme = resolved;
   localStorage.setItem(THEME_STORAGE_KEY, theme);
+  if (document.documentElement.dataset.theme === resolved) {
+    return;
+  }
+  const swap = () => {
+    document.documentElement.dataset.theme = resolved;
+  };
+  // Cross-fade when the web view can, and when a theme is already showing:
+  // the very first paint should not wait for an animation.
+  const fade = document.documentElement.dataset.theme && "startViewTransition" in document;
+  if (fade && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.startViewTransition(swap);
+  } else {
+    swap();
+  }
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
@@ -77,12 +91,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setValues((current) => ({ ...current, [key]: value }));
   }, []);
 
-  // Hand the formatting choices to the date helpers before any screen
+  // Hand the formatting choices to the date and money helpers before any screen
   // renders with them. Assigning the same value again is harmless.
   const dateStyle = (values.date_format as DateStyle | undefined) ?? "locale";
   const financialYearStartMonth = Number(values.financial_year_start_month ?? 4);
   setDateStyle(dateStyle);
   setFinancialYearStart(financialYearStartMonth);
+  setNumberLocale(values.number_locale || undefined);
 
   const preferences = useMemo<Preferences>(
     () => ({

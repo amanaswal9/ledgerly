@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DateField, TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { isPositiveDecimal } from "./asset-kinds";
+import { readPositiveDecimal, toTypedDecimal } from "./asset-kinds";
 
 interface ValuationFormProps {
   asset: Holding;
@@ -21,20 +21,21 @@ export function ValuationForm({ asset, onClose, onSaved }: ValuationFormProps) {
   const toast = useToast();
   const { symbol } = currencyInfo(asset.currency);
 
-  const [unitPrice, setUnitPrice] = useState(asset.lastPrice ?? "");
+  const [unitPrice, setUnitPrice] = useState(toTypedDecimal(asset.lastPrice ?? ""));
   const [valuedOn, setValuedOn] = useState(today());
   const [busy, setBusy] = useState(false);
 
-  const priceError = unitPrice !== "" && !isPositiveDecimal(unitPrice);
-  const valid = isPositiveDecimal(unitPrice) && valuedOn !== "";
+  const readPrice = readPositiveDecimal(unitPrice);
+  const priceError = unitPrice !== "" && readPrice === null;
+  const valid = readPrice !== null && valuedOn !== "";
 
   const save = async () => {
-    if (!valid) {
+    if (readPrice === null || !valid) {
       return;
     }
     setBusy(true);
     try {
-      await investmentsApi.saveValuation(asset.id, unitPrice.trim(), valuedOn);
+      await investmentsApi.saveValuation(asset.id, readPrice, valuedOn);
       toast.success("Price saved");
       onSaved();
     } catch (reason) {

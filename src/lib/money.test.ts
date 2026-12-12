@@ -1,11 +1,12 @@
+// Writing and reading amounts in the formats of different countries.
 import { describe, expect, it } from "vitest";
-import { currencies, formatMoney, formatRate, parseMoney, toInputValue } from "./money";
+import { currencies, formatDecimalMoney, formatMoney, formatRate, parseMoney, plainNumber, toInputValue } from "./money";
 
 describe("formatMoney", () => {
   it("uses the minor units of each currency", () => {
     expect(formatMoney(123450, "INR", { locale: "en-IN" })).toBe("₹1,234.50");
     expect(formatMoney(1234, "JPY", { locale: "en-US" })).toBe("¥1,234");
-    expect(formatMoney(1234567, "KWD", { locale: "en-US" })).toBe("KD1,234.567");
+    expect(formatMoney(1234567, "KWD", { locale: "en-US" })).toBe("KD\u00a01,234.567");
   });
 
   it("groups Indian amounts in lakhs", () => {
@@ -19,6 +20,58 @@ describe("formatMoney", () => {
   it("shows a real minus sign and an optional plus", () => {
     expect(formatMoney(-2500, "USD", { locale: "en-US" })).toBe("−$25.00");
     expect(formatMoney(2500, "USD", { locale: "en-US", signed: true })).toBe("+$25.00");
+  });
+});
+
+describe("symbol placement", () => {
+  it("puts the symbol where the currency is normally written", () => {
+    expect(formatMoney(123450, "PLN", { locale: "en-US" })).toBe("1,234.50\u00a0zł");
+    expect(formatMoney(-123450, "SEK", { locale: "de-DE" })).toBe("−1.234,50\u00a0kr");
+    expect(formatMoney(100, "CHF", { locale: "en-US" })).toBe("CHF\u00a01.00");
+    expect(formatMoney(100, "USD", { locale: "en-US", bare: true })).toBe("1.00");
+  });
+
+  it("keeps the extra decimals of a unit price", () => {
+    expect(formatDecimalMoney(246.1234, "USD", 4)).toBe("$246.1234");
+    expect(formatDecimalMoney(-7, "USD")).toBe("−$7.00");
+  });
+
+  it("uses the same digits for the whole and the decimals", () => {
+    expect(formatMoney(123450, "EGP", { locale: "ar-EG" })).toMatch(/1.?234.50/);
+  });
+});
+
+describe("decimal commas", () => {
+  it("never reads a decimal comma as grouping", () => {
+    expect(parseMoney("12,50", "EUR")).toBe(1250);
+    expect(parseMoney("12,50", "EUR", ",")).toBe(1250);
+    expect(parseMoney("12,5", "EUR", ",")).toBe(1250);
+    expect(plainNumber("0,015")).toBe("0.015");
+  });
+
+  it("follows the chosen format when the text could mean either", () => {
+    expect(parseMoney("1.234", "EUR", ",")).toBe(123400);
+    expect(parseMoney("1,234", "EUR", ".")).toBe(123400);
+    expect(parseMoney("1.234", "KWD", ".")).toBe(1234);
+    expect(parseMoney("1,234", "KWD", ",")).toBe(1234);
+  });
+
+  it("accepts the grouping of each format", () => {
+    expect(parseMoney("1.234.567,89", "EUR", ",")).toBe(123456789);
+    expect(parseMoney("1 234 567,89", "EUR", ",")).toBe(123456789);
+    expect(parseMoney("1’234’567.89", "CHF")).toBe(123456789);
+    expect(parseMoney("12,34,567.89", "INR")).toBe(123456789);
+  });
+
+  it("refuses marks that do not add up", () => {
+    expect(parseMoney("1,23,4", "INR")).toBeNull();
+    expect(parseMoney("1.234,50", "EUR")).toBeNull();
+    expect(parseMoney("1234,567", "USD")).toBeNull();
+  });
+
+  it("round trips through an editable value", () => {
+    expect(toInputValue(1234, "KWD", ",")).toBe("1,234");
+    expect(parseMoney(toInputValue(1234, "KWD", ","), "KWD", ",")).toBe(1234);
   });
 });
 
@@ -72,5 +125,15 @@ describe("currency catalogue", () => {
     const codes = currencies.map((currency) => currency.code);
     expect(new Set(codes).size).toBe(codes.length);
     expect(codes.every((code) => /^[A-Z]{3}$/.test(code))).toBe(true);
+  });
+
+  it("gives every currency a name, a symbol and a precision", () => {
+    for (const currency of currencies) {
+      expect(currency.name.length, currency.code).toBeGreaterThan(0);
+      expect(currency.symbol.length, currency.code).toBeGreaterThan(0);
+      expect([0, 2, 3], currency.code).toContain(currency.minorUnits);
+      // Right-to-left symbols rearrange the digits next to them.
+      expect(currency.symbol, currency.code).not.toMatch(/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/);
+    }
   });
 });

@@ -1,16 +1,16 @@
 import { useId, useState } from "react";
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
-import { currencies, currencyInfo, parseMoney, toInputValue } from "@/lib/money";
+import { currencies, currencyInfo, decimalSeparator, parseMoney, toInputValue } from "@/lib/money";
 
 const control =
-  "h-9 w-full rounded-md border border-rule bg-surface px-2.5 text-sm text-ink " +
+  "h-10 w-full rounded-lg border border-rule bg-surface px-3 text-sm text-ink " +
   "placeholder:text-muted disabled:opacity-60";
 
 interface FieldProps {
   label: string;
-  // Extra guidance shown under the control.
-  hint?: string;
+  // Extra guidance shown under the control. May hold a link.
+  hint?: ReactNode;
   // A validation message. Replaces the hint and marks the field invalid.
   error?: string | null;
   className?: string;
@@ -121,10 +121,12 @@ export function MoneyField({
   hint,
   ...field
 }: MoneyFieldProps) {
-  const [text, setText] = useState(() => (value === null ? "" : toInputValue(value, currency)));
+  // The decimal mark people type follows the number format in Settings.
+  const decimal = decimalSeparator();
+  const [text, setText] = useState(() => (value === null ? "" : toInputValue(value, currency, decimal)));
   const { symbol, minorUnits } = currencyInfo(currency);
 
-  const parsed = text.trim() === "" ? null : parseMoney(text, currency);
+  const parsed = text.trim() === "" ? null : parseMoney(text, currency, decimal);
   const malformed = text.trim() !== "" && (parsed === null || (!allowNegative && parsed < 0));
   const decimalsHint =
     minorUnits === 0 ? `${currency} has no decimal places.` : `Up to ${minorUnits} decimal places.`;
@@ -147,7 +149,7 @@ export function MoneyField({
             onChange={(event) => {
               const next = event.target.value;
               setText(next);
-              const amount = next.trim() === "" ? null : parseMoney(next, currency);
+              const amount = next.trim() === "" ? null : parseMoney(next, currency, decimal);
               onChange(amount !== null && (allowNegative || amount >= 0) ? amount : null);
             }}
             {...a11y}
