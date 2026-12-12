@@ -1,11 +1,56 @@
 # Ledgerly
 
-Your finances. Your device. Your data.
+A private money app for Windows, macOS, Linux and Android. Your records stay in
+one file on your own device. There is no account to create, no server, and the
+app never connects to the internet.
 
-Ledgerly is a free, open-source personal finance manager for Windows, macOS,
-Linux and Android. It records income, spending, transfers, budgets, savings
-goals, investments and recurring payments, and it keeps all of it on your own
-device.
+[![Build](https://github.com/amanaswal9/ledgerly/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/amanaswal9/ledgerly/actions/workflows/build.yml)
+[![Licence: GPL v3 or later](https://img.shields.io/badge/licence-GPL--3.0--or--later-1c2552)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/amanaswal9/ledgerly?include_prereleases&color=e9b435)](https://github.com/amanaswal9/ledgerly/releases)
+
+[![A short tour of the app: the dashboard, splitting a bill, budgets, goals and reports](docs/media/demo.gif)](docs/media/demo.mp4)
+
+[Watch the full demo](docs/media/demo.mp4) (just over a minute, no sound)
+
+## Download
+
+Get the latest version from the
+[releases page](https://github.com/amanaswal9/ledgerly/releases).
+
+| Your device | File |
+| --- | --- |
+| Windows 10 or 11 | `-setup.exe` |
+| Mac, Apple Silicon or Intel | `.dmg` |
+| Ubuntu, Debian or Mint | `.deb` |
+| Fedora | `.rpm` |
+| Other Linux systems | `.AppImage` |
+| Android 7 or newer | `.apk` |
+
+Windows and macOS warn about an unknown publisher the first time. The release
+notes explain what to click. Ledgerly is still a test version, so keep backups.
+
+## Screenshots
+
+Every picture shows the real app with made-up records.
+
+### Windows
+
+| Dashboard | Entries |
+| --- | --- |
+| ![Dashboard with budget rings and cash flow](docs/media/windows-dashboard.webp) | ![Entries as coloured cards](docs/media/windows-transactions.webp) |
+| ![Budgets with what is left of each](docs/media/windows-budgets.webp) | ![Income and spending by month](docs/media/windows-analytics.webp) |
+
+### Android
+
+| Dashboard | Entries | New entry | AMOLED black |
+| --- | --- | --- | --- |
+| ![Dashboard on a phone](docs/media/android-dashboard.webp) | ![Entries on a phone](docs/media/android-transactions.webp) | ![The entry form on a phone](docs/media/android-entry.webp) | ![The black theme on a phone](docs/media/android-amoled.webp) |
+
+### macOS and Linux
+
+| macOS | Linux |
+| --- | --- |
+| ![Ledgerly on a Mac](docs/media/mac-dashboard.webp) | ![Ledgerly on Linux](docs/media/linux-transactions.webp) |
 
 ## What it will never do
 
@@ -17,12 +62,6 @@ device.
 
 There is no server. Nobody operates infrastructure for Ledgerly, so there is
 nothing to shut down, breach or subpoena.
-
-## Download
-
-Installers are on the
-[releases page](https://github.com/amanaswal9/ledgerly/releases), with notes on
-which file to choose. You can also build the app yourself, as described below.
 
 ## Features
 
@@ -65,7 +104,7 @@ ledgerly/
   e2e/            End-to-end tests that drive the interface in a browser
   packaging/      Flatpak manifest and store metadata
   scripts/        Maintenance scripts, such as the licence inventory
-  docs/           Architecture, security, build and licence notes
+  docs/           Architecture, security, build and licence notes, and pictures
 ```
 
 ## Building
