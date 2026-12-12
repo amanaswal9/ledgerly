@@ -17,10 +17,11 @@ import { PreferencesProvider, usePreferences } from "./preferences";
 import { Reminders } from "./reminders";
 import { VaultGate } from "./vault-gate";
 
-// Sends the user to the landing page they picked in Settings.
+// Sends the user to the landing page they picked in Settings. The dashboard has
+// an address of its own, so it can still be opened when another page is picked.
 function Landing() {
   const { landingPage } = usePreferences();
-  return landingPage === "/" ? <DashboardPage /> : <Navigate to={landingPage} replace />;
+  return <Navigate to={landingPage} replace />;
 }
 
 // The wrappers are in order: nothing inside VaultGate runs until the data is

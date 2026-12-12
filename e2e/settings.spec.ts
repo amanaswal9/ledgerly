@@ -38,6 +38,17 @@ test.describe("appearance and formats", () => {
   });
 });
 
+test("the dashboard can be opened when the app starts on another section", async ({ page }) => {
+  await installFakeBackend(page, { settings: { landing_page: "/transactions" } });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
+
+  const dashboard = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard", exact: true });
+  await dashboard.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(dashboard).toHaveAttribute("aria-current", "page");
+});
+
 test.describe("auto-lock setting", () => {
   test("is switched off, with the reason, when there is no passphrase", async ({ page }) => {
     await installFakeBackend(page, { encrypted: false });

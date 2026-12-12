@@ -43,7 +43,6 @@ function RailLink({ item }: { item: NavItem }) {
   return (
     <NavLink
       to={item.path}
-      end={item.path === "/"}
       aria-label={item.label}
       title={item.label}
       className={({ isActive }) =>
@@ -114,7 +113,6 @@ function PhoneBar() {
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === "/"}
               aria-label={item.label}
               className={({ isActive }) => cn(slot, isActive ? "opacity-100" : "opacity-60")}
             >

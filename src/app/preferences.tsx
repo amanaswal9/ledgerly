@@ -105,7 +105,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       defaultCurrency: values.default_currency ?? "INR",
       locale: values.number_locale || undefined,
       financialYearStartMonth,
-      landingPage: values.landing_page ?? "/",
+      // Version 0.1.0 saved the dashboard as "/".
+      landingPage: !values.landing_page || values.landing_page === "/" ? "/dashboard" : values.landing_page,
       dateStyle,
       autoLockMinutes: Number(values.auto_lock_minutes ?? 0),
       notificationsEnabled: values.notifications_enabled === "true",

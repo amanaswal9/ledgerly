@@ -26,7 +26,7 @@ export interface NavItem {
 
 // The main sections, in the order they appear in the sidebar.
 export const navigation: NavItem[] = [
-  { path: "/", label: "Dashboard", short: "Dashboard", icon: LayoutDashboard, primary: true },
+  { path: "/dashboard", label: "Dashboard", short: "Dashboard", icon: LayoutDashboard, primary: true },
   { path: "/transactions", label: "Transactions", short: "Transactions", icon: ArrowLeftRight, primary: true },
   { path: "/accounts", label: "Accounts & Wallets", short: "Accounts", icon: Wallet },
   { path: "/budgets", label: "Budgets", short: "Budgets", icon: PiggyBank, primary: true },
