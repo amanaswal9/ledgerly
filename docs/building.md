@@ -158,7 +158,8 @@ cannot be installed until it is signed.
 ## Making a release
 
 1. Set the new version in `package.json`, `src-tauri/Cargo.toml` and
-   `src-tauri/tauri.conf.json`.
+   `src-tauri/tauri.conf.json`, and in `about-section.tsx`, which shows it in
+   Settings.
 2. Write the notes in `docs/releases/`, in a file named after the tag, such as
    `v0.1.0.md`.
 3. Commit, then push a tag with the same name.
@@ -167,7 +168,7 @@ cannot be installed until it is signed.
 5. Check the draft on GitHub and publish it by hand.
 
 The workflow cannot sign the Android package. Sign it as described above and add
-it to the draft by hand, with its checksum.
+it to the draft by hand. GitHub shows its checksum next to the file.
 
 ## End-to-end tests
 
@@ -180,7 +181,7 @@ tests.
 
 - Backend: formatter, linter and 111 tests pass on Windows 11, and 112 on Linux,
   where one more checks the permissions of the data folder.
-- Interface: type-check, 84 unit tests and 51 end-to-end tests pass.
+- Interface: type-check, 84 unit tests and 53 end-to-end tests pass.
 - A release build starts on Windows 11, and the `.msi` installer is produced.
 - The end-to-end run opens every section. Analytics, investments, calendar and
   settings were also reviewed by eye from its screenshots.

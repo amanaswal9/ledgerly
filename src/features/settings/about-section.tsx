@@ -8,7 +8,7 @@ import { ErrorState, LoadingRows } from "@/components/ui/feedback";
 import { LicencesDialog } from "./licences-dialog";
 import { SettingsSection } from "./settings-section";
 
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.1.1";
 
 // The main third-party components. docs/third-party-licences.md has the full list.
 const components = [
