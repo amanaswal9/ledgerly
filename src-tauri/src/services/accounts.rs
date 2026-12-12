@@ -17,6 +17,10 @@ const KINDS: &[&str] = &[
     "credit_card",
     "fixed_deposit",
     "investment",
+    // Money owed on a loan. EMIs bring its negative balance back to zero.
+    "loan",
+    // Money between you and one person: positive means they owe you.
+    "person",
     "custom",
 ];
 
@@ -77,6 +81,15 @@ pub fn list(conn: &Connection, include_archived: bool) -> AppResult<Vec<Account>
 }
 
 /// The currency an account is held in.
+/// The kind of an account, such as "loan" or "person".
+pub fn kind_of(conn: &Connection, id: i64) -> AppResult<String> {
+    conn.query_row("SELECT kind FROM accounts WHERE id = ?1", [id], |row| {
+        row.get(0)
+    })
+    .optional()?
+    .ok_or(AppError::NotFound("That account"))
+}
+
 pub fn currency_of(conn: &Connection, id: i64) -> AppResult<String> {
     conn.query_row("SELECT currency FROM accounts WHERE id = ?1", [id], |row| {
         row.get(0)

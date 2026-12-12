@@ -12,6 +12,7 @@ use tauri_plugin_fs::FilePath;
 
 use super::files;
 use super::investments::{self, AssetInput, TradeInput};
+use super::spreadsheet::safe_text;
 use crate::domain::holdings::{self, Side, Trade};
 use crate::domain::{currency, dates};
 use crate::error::{AppError, AppResult};
@@ -182,16 +183,16 @@ pub fn export_csv(conn: &Connection) -> AppResult<(Vec<u8>, usize)> {
     while let Some(row) = rows.next()? {
         let fees: i64 = row.get(8)?;
         let record: [String; 10] = [
-            row.get(0)?,
+            safe_text(row.get(0)?),
             row.get(1)?,
-            row.get(2)?,
+            safe_text(row.get(2)?),
             row.get(3)?,
             row.get(4)?,
             row.get(5)?,
             row.get(6)?,
             row.get(7)?,
             fees.to_string(),
-            row.get(9)?,
+            safe_text(row.get(9)?),
         ];
         writer.write_record(&record).map_err(csv_error)?;
         count += 1;

@@ -81,14 +81,42 @@ pub struct BalancePoint {
     balance: i64,
 }
 
+// Read access for tests in other modules.
+#[cfg(test)]
+impl CashFlow {
+    pub(crate) fn income(&self) -> i64 {
+        self.income
+    }
+    pub(crate) fn expense(&self) -> i64 {
+        self.expense
+    }
+}
+
+#[cfg(test)]
+impl CategoryTotal {
+    pub(crate) fn category_id(&self) -> Option<i64> {
+        self.category_id
+    }
+    pub(crate) fn total(&self) -> i64 {
+        self.total
+    }
+}
+
+#[cfg(test)]
+impl NetWorth {
+    pub(crate) fn net(&self) -> i64 {
+        self.net
+    }
+}
+
 /// Income, spending and savings rate between two dates, one row per currency.
 pub fn cash_flow(conn: &Connection, from: &str, to: &str) -> AppResult<Vec<CashFlow>> {
     let mut stmt = conn.prepare(
         "SELECT currency,
-                ifnull(sum(CASE kind WHEN 'income' THEN amount END), 0),
-                ifnull(sum(CASE kind WHEN 'expense' THEN amount END), 0)
-         FROM transactions
-         WHERE kind <> 'transfer' AND occurred_on BETWEEN ?1 AND ?2
+                ifnull(sum(CASE flow WHEN 'income' THEN amount END), 0),
+                ifnull(sum(CASE flow WHEN 'expense' THEN amount END), 0)
+         FROM money_lines
+         WHERE occurred_on BETWEEN ?1 AND ?2
          GROUP BY currency
          ORDER BY currency",
     )?;
@@ -134,11 +162,11 @@ pub fn monthly(
 ) -> AppResult<Vec<MonthTotal>> {
     let mut stmt = conn.prepare(
         "SELECT substr(t.occurred_on, 1, 7) AS month,
-                ifnull(sum(CASE t.kind WHEN 'income' THEN t.amount END), 0),
-                ifnull(sum(CASE t.kind WHEN 'expense' THEN t.amount END), 0)
-         FROM transactions t
+                ifnull(sum(CASE t.flow WHEN 'income' THEN t.amount END), 0),
+                ifnull(sum(CASE t.flow WHEN 'expense' THEN t.amount END), 0)
+         FROM money_lines t
          LEFT JOIN categories c ON c.id = t.category_id
-         WHERE t.kind <> 'transfer' AND t.currency = ?3 AND t.occurred_on BETWEEN ?1 AND ?2
+         WHERE t.currency = ?3 AND t.occurred_on BETWEEN ?1 AND ?2
            AND (?4 IS NULL OR t.account_id = ?4)
            AND (?5 IS NULL OR t.category_id = ?5 OR c.parent_id = ?5)
          GROUP BY month
@@ -162,11 +190,11 @@ pub fn monthly(
 pub fn yearly(conn: &Connection, currency: &str, scope: Scope) -> AppResult<Vec<YearTotal>> {
     let mut stmt = conn.prepare(
         "SELECT substr(t.occurred_on, 1, 4) AS year,
-                ifnull(sum(CASE t.kind WHEN 'income' THEN t.amount END), 0),
-                ifnull(sum(CASE t.kind WHEN 'expense' THEN t.amount END), 0)
-         FROM transactions t
+                ifnull(sum(CASE t.flow WHEN 'income' THEN t.amount END), 0),
+                ifnull(sum(CASE t.flow WHEN 'expense' THEN t.amount END), 0)
+         FROM money_lines t
          LEFT JOIN categories c ON c.id = t.category_id
-         WHERE t.kind <> 'transfer' AND t.currency = ?1
+         WHERE t.currency = ?1
            AND (?2 IS NULL OR t.account_id = ?2)
            AND (?3 IS NULL OR t.category_id = ?3 OR c.parent_id = ?3)
          GROUP BY year
@@ -196,12 +224,13 @@ pub fn by_category(
 ) -> AppResult<Vec<CategoryTotal>> {
     let mut stmt = conn.prepare(
         "SELECT top.id, ifnull(top.name, 'Uncategorised'), sum(t.amount) AS total
-         FROM transactions t
+         FROM money_lines t
          LEFT JOIN categories c ON c.id = t.category_id
          LEFT JOIN categories top ON top.id = ifnull(c.parent_id, c.id)
-         WHERE t.kind = ?4 AND t.currency = ?3 AND t.occurred_on BETWEEN ?1 AND ?2
+         WHERE t.flow = ?4 AND t.currency = ?3 AND t.occurred_on BETWEEN ?1 AND ?2
            AND (?5 IS NULL OR t.account_id = ?5)
          GROUP BY top.id
+         HAVING total > 0
          ORDER BY total DESC",
     )?;
     let rows = stmt.query_map(params![from, to, currency, kind, account_id], |row| {
@@ -293,9 +322,9 @@ pub fn balance_history(
     let mut stmt = conn.prepare_cached(
         "SELECT ifnull((SELECT sum(opening_balance) FROM accounts
                         WHERE currency = ?1 AND opening_date <= ?2), 0)
-              + ifnull((SELECT sum(CASE kind WHEN 'income' THEN amount
-                                             WHEN 'expense' THEN -amount ELSE 0 END)
-                        FROM transactions WHERE currency = ?1 AND occurred_on <= ?2), 0)",
+              + ifnull((SELECT sum(m.amount)
+                        FROM account_moves m JOIN accounts a ON a.id = m.account_id
+                        WHERE a.currency = ?1 AND m.occurred_on <= ?2), 0)",
     )?;
 
     let mut points = Vec::new();

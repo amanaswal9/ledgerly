@@ -113,26 +113,13 @@ pub fn vault_set_passphrase(
 ) -> AppResult<VaultStatus> {
     {
         let mut slot = state.slot();
-        let store = slot.take().ok_or(AppError::Locked)?;
+        let store = slot.as_mut().ok_or(AppError::Locked)?;
 
         if store.is_encrypted() {
-            let check = match current.as_deref() {
-                Some(current) => store.verify_passphrase(state.dir(), current),
-                None => Err(AppError::WrongPassphrase),
-            };
-            if let Err(error) = check {
-                *slot = Some(store);
-                return Err(error);
-            }
+            let current = current.as_deref().ok_or(AppError::WrongPassphrase)?;
+            store.verify_passphrase(state.dir(), current)?;
         }
-        if let Some(next) = next.as_deref() {
-            if let Err(error) = crate::security::check_strength(next) {
-                *slot = Some(store);
-                return Err(error);
-            }
-        }
-
-        *slot = Some(store.convert(state.dir(), next.as_deref().map(String::as_str))?);
+        store.convert(state.dir(), next.as_deref().map(String::as_str))?;
     }
     Ok(status(&state))
 }

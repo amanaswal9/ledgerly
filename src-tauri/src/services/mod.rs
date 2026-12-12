@@ -17,6 +17,7 @@ pub mod portfolio;
 pub mod recurring;
 pub mod reports;
 pub mod settings;
+pub mod spreadsheet;
 pub mod transactions;
 pub mod vault;
 

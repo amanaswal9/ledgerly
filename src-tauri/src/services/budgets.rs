@@ -99,9 +99,9 @@ fn spent_between(
 ) -> AppResult<i64> {
     Ok(conn.query_row(
         "SELECT ifnull(sum(t.amount), 0)
-         FROM transactions t
+         FROM money_lines t
          LEFT JOIN categories c ON c.id = t.category_id
-         WHERE t.kind = 'expense' AND t.currency = ?1
+         WHERE t.flow = 'expense' AND t.currency = ?1
            AND t.occurred_on BETWEEN ?2 AND ?3
            AND (?4 IS NULL OR t.category_id = ?4 OR c.parent_id = ?4)",
         params![
@@ -114,89 +114,99 @@ fn spent_between(
     )?)
 }
 
-/// Every active budget with its progress for the period containing `on`.
-pub fn list(conn: &Connection, on: NaiveDate) -> AppResult<Vec<BudgetProgress>> {
+/// Reads the active budgets, or only the one with `id`.
+fn stored(conn: &Connection, id: Option<i64>) -> AppResult<Vec<Budget>> {
     let mut stmt = conn.prepare(
         "SELECT b.id, b.name, b.period, b.start_on, b.end_on, b.currency, b.category_id,
                 c.name, b.amount, b.carry_forward
          FROM budgets b
          LEFT JOIN categories c ON c.id = b.category_id
-         WHERE b.archived = 0
+         WHERE b.archived = 0 AND (?1 IS NULL OR b.id = ?1)
          ORDER BY b.currency, b.category_id IS NOT NULL, b.name COLLATE NOCASE",
     )?;
-    let stored = stmt.query_map([], |row| {
-        Ok((
-            row.get::<_, i64>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, String>(3)?,
-            row.get::<_, Option<String>>(4)?,
-            row.get::<_, String>(5)?,
-            row.get::<_, Option<i64>>(6)?,
-            row.get::<_, Option<String>>(7)?,
-            row.get::<_, i64>(8)?,
-            row.get::<_, bool>(9)?,
-        ))
-    })?;
+    let mut rows = stmt.query([id])?;
+    let mut budgets = Vec::new();
+    while let Some(row) = rows.next()? {
+        let end_on: Option<String> = row.get(4)?;
+        budgets.push(Budget {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            period: row.get(2)?,
+            start_on: dates::parse(&row.get::<_, String>(3)?)?,
+            end_on: end_on.as_deref().map(dates::parse).transpose()?,
+            currency: row.get(5)?,
+            category_id: row.get(6)?,
+            category_name: row.get(7)?,
+            amount: row.get(8)?,
+            carry_forward: row.get(9)?,
+        });
+    }
+    Ok(budgets)
+}
+
+/// Compares a budget with what was spent in the period from `from` to `to`.
+fn progress(
+    conn: &Connection,
+    budget: &Budget,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> AppResult<BudgetProgress> {
+    let spent = spent_between(conn, budget, from, to)?;
+    let carried = match previous_period(budget, from).filter(|_| budget.carry_forward) {
+        Some((prev_from, prev_to)) => {
+            budget.amount - spent_between(conn, budget, prev_from, prev_to)?
+        }
+        None => 0,
+    };
+    let allocated = budget.amount + carried;
+
+    Ok(BudgetProgress {
+        id: budget.id,
+        name: budget.name.clone(),
+        period: budget.period.clone(),
+        start_on: dates::format(budget.start_on),
+        end_on: budget.end_on.map(dates::format),
+        currency: budget.currency.clone(),
+        category_id: budget.category_id,
+        category_name: budget.category_name.clone(),
+        carry_forward: budget.carry_forward,
+        amount: budget.amount,
+        carried,
+        allocated,
+        spent,
+        remaining: allocated - spent,
+        period_start: dates::format(from),
+        period_end: dates::format(to),
+    })
+}
+
+/// Every active budget with its progress for the period containing `on`.
+pub fn list(conn: &Connection, on: NaiveDate) -> AppResult<Vec<BudgetProgress>> {
+    let mut result = Vec::new();
+    for budget in stored(conn, None)? {
+        if let Some((from, to)) = period_containing(&budget, on) {
+            result.push(progress(conn, &budget, from, to)?);
+        }
+    }
+    Ok(result)
+}
+
+/// How many periods the history goes back, including the one it starts from.
+const HISTORY_PERIODS: usize = 12;
+
+/// One budget's progress in the period containing `on` and the ones before it,
+/// newest first. Stops at the period the budget started in.
+pub fn history(conn: &Connection, id: i64, on: NaiveDate) -> AppResult<Vec<BudgetProgress>> {
+    let budget = stored(conn, Some(id))?
+        .into_iter()
+        .next()
+        .ok_or_else(|| AppError::invalid("This budget no longer exists."))?;
 
     let mut result = Vec::new();
-    for row in stored {
-        let (
-            id,
-            name,
-            period,
-            start_on,
-            end_on,
-            currency,
-            category_id,
-            category_name,
-            amount,
-            carry_forward,
-        ) = row?;
-        let budget = Budget {
-            id,
-            name,
-            period,
-            start_on: dates::parse(&start_on)?,
-            end_on: end_on.as_deref().map(dates::parse).transpose()?,
-            currency,
-            category_id,
-            category_name,
-            amount,
-            carry_forward,
-        };
-
-        let Some((from, to)) = period_containing(&budget, on) else {
-            continue;
-        };
-        let spent = spent_between(conn, &budget, from, to)?;
-
-        let carried = match previous_period(&budget, from).filter(|_| budget.carry_forward) {
-            Some((prev_from, prev_to)) => {
-                budget.amount - spent_between(conn, &budget, prev_from, prev_to)?
-            }
-            None => 0,
-        };
-        let allocated = budget.amount + carried;
-
-        result.push(BudgetProgress {
-            id: budget.id,
-            name: budget.name,
-            period: budget.period,
-            start_on: dates::format(budget.start_on),
-            end_on: budget.end_on.map(dates::format),
-            currency: budget.currency,
-            category_id: budget.category_id,
-            category_name: budget.category_name,
-            carry_forward: budget.carry_forward,
-            amount: budget.amount,
-            carried,
-            allocated,
-            spent,
-            remaining: allocated - spent,
-            period_start: dates::format(from),
-            period_end: dates::format(to),
-        });
+    let mut period = period_containing(&budget, on);
+    while let Some((from, to)) = period.filter(|_| result.len() < HISTORY_PERIODS) {
+        result.push(progress(conn, &budget, from, to)?);
+        period = previous_period(&budget, from);
     }
     Ok(result)
 }
@@ -279,6 +289,16 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
 pub fn budgets_list(state: State<'_, AppState>, on: String) -> AppResult<Vec<BudgetProgress>> {
     let on = dates::parse(&on)?;
     state.read(|conn| list(conn, on))
+}
+
+#[tauri::command]
+pub fn budget_history(
+    state: State<'_, AppState>,
+    id: i64,
+    on: String,
+) -> AppResult<Vec<BudgetProgress>> {
+    let on = dates::parse(&on)?;
+    state.read(|conn| history(conn, id, on))
 }
 
 #[tauri::command]
@@ -384,6 +404,41 @@ mod tests {
 
         let progress = &list(&conn, dates::parse("2026-03-15").unwrap()).unwrap()[0];
         assert_eq!(progress.spent, 40_000);
+    }
+
+    #[test]
+    fn history_goes_back_to_the_first_period() {
+        let conn = test_connection();
+        let bank = account(&conn, "Bank", "INR", 0);
+        let groceries = category(&conn, "Groceries");
+        let id = save(&conn, monthly(Some(groceries), 1_000_000, true)).unwrap();
+        spend(&conn, bank, groceries, 400_000, "2025-12-20"); // before the budget
+        spend(&conn, bank, groceries, 900_000, "2026-01-31");
+        spend(&conn, bank, groceries, 1_300_000, "2026-02-28");
+        spend(&conn, bank, groceries, 100_000, "2026-03-01");
+
+        let months = history(&conn, id, dates::parse("2026-03-31").unwrap()).unwrap();
+        let figures: Vec<_> = months
+            .iter()
+            .map(|m| (m.period_start.as_str(), m.allocated, m.spent))
+            .collect();
+        assert_eq!(
+            figures,
+            [
+                ("2026-03-01", 700_000, 100_000),
+                ("2026-02-01", 1_100_000, 1_300_000),
+                ("2026-01-01", 1_000_000, 900_000),
+            ]
+        );
+    }
+
+    #[test]
+    fn history_is_limited_and_needs_a_real_budget() {
+        let conn = test_connection();
+        let id = save(&conn, monthly(None, 500_000, false)).unwrap();
+        let later = dates::parse("2029-06-10").unwrap();
+        assert_eq!(history(&conn, id, later).unwrap().len(), HISTORY_PERIODS);
+        assert!(history(&conn, id + 1, later).is_err());
     }
 
     #[test]
