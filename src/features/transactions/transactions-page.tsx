@@ -1,18 +1,23 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { save as chooseSavePath } from "@tauri-apps/plugin-dialog";
-import { Download, Paperclip, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { accounts as accountsApi, categories as categoriesApi, transactions as transactionsApi } from "@/lib/api";
 import type { Transaction, TransactionFilter, TransactionKind } from "@/lib/api";
-import { formatDate, today } from "@/lib/dates";
+import { formatDate, fromIso, today } from "@/lib/dates";
+import { cn } from "@/lib/cn";
 import { useAsync } from "@/lib/use-async";
-import { Amount } from "@/components/ui/amount";
 import { Button, IconButton } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { DateField, SelectField, TextField } from "@/components/ui/field";
-import { Badge, EmptyState, ErrorState, LoadingRows, PageHeader } from "@/components/ui/feedback";
+import { EmptyState, ErrorState, LoadingRows, PageHeader } from "@/components/ui/feedback";
+import { CardStack } from "@/components/ui/entry-card";
+import { usePreferences } from "@/app/preferences";
+import { formatMoney } from "@/lib/money";
 import { useToast } from "@/components/ui/toast";
 import { CategoryOptions } from "./category-options";
 import { ImportDialog } from "./import-dialog";
+import { TransactionCard } from "./transaction-card";
 import { TransactionForm, kindLabels } from "./transaction-form";
 
 const PAGE_SIZE = 50;
@@ -58,6 +63,9 @@ export function TransactionsPage() {
     sort,
   };
   const filtered = Boolean(search || from || to || kind || accountId || categoryId);
+  // Filters other than search, counted for the phone's filter button.
+  const activeFilters = [from, to, kind, accountId, categoryId].filter(Boolean).length + (sort === "date_desc" ? 0 : 1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Any change to the filters starts again from the first page.
   useEffect(() => setPage(0), [search, from, to, kind, accountId, categoryId, sort]);
@@ -76,6 +84,15 @@ export function TransactionsPage() {
   // Ids waiting for the delete confirmation.
   const [deleting, setDeleting] = useState<number[] | null>(null);
   const [bulkCategory, setBulkCategory] = useState("");
+
+  // The add button in the bar and the rail opens the form here.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("new") === "1") {
+      setEditing(null);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const rows = list.data?.rows ?? [];
   const total = list.data?.total ?? 0;
@@ -181,7 +198,8 @@ export function TransactionsPage() {
             <Button icon={<Download size={16} />} onClick={exportCsv} disabled={total === 0}>
               Export CSV
             </Button>
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing(null)}>
+            {/* Phones have the round add button instead. */}
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing(null)} className="max-md:hidden">
               Add entry
             </Button>
           </>
@@ -194,10 +212,15 @@ export function TransactionsPage() {
           type="search"
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
-          placeholder="Title, notes or payee"
+          placeholder="Title, notes, payee or tag"
           className="sm:col-span-2"
         />
-        <DateField label="From" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
+        {/* On a phone the other filters fold away until asked for. */}
+        <Button className="justify-self-start md:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+          {filtersOpen ? "Hide filters" : activeFilters > 0 ? `Filters (${activeFilters})` : "More filters"}
+        </Button>
+        <div className={cn("contents", filtersOpen ? "reveal" : "max-md:hidden")}>
+          <DateField label="From" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
         <DateField label="To" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
         <SelectField
           label="Type"
@@ -226,7 +249,7 @@ export function TransactionsPage() {
           label="Category"
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
-          disabled={kind === "transfer"}
+          disabled={kind === "transfer" || kind === "adjustment"}
         >
           <option value="">All categories</option>
           {kind !== "income" && (
@@ -247,6 +270,7 @@ export function TransactionsPage() {
             </option>
           ))}
         </SelectField>
+        </div>
       </section>
 
       {selected.size > 0 && (
@@ -302,86 +326,37 @@ export function TransactionsPage() {
         </EmptyState>
       ) : (
         <>
-          {/* A table on wide screens. */}
-          <table className="ledger max-md:hidden">
-            <thead>
-              <tr>
-                <th className="w-8">
-                  <input type="checkbox" aria-label="Select all on this page" checked={allSelected} onChange={toggleAll} />
-                </th>
-                <th>Date</th>
-                <th>Entry</th>
-                <th>Category</th>
-                <th>Account</th>
-                <th className="figure">Amount</th>
-                <th className="w-20">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${row.title}`}
-                      checked={selected.has(row.id)}
-                      onChange={() => toggle(row.id)}
-                    />
-                  </td>
-                  <td className="whitespace-nowrap text-muted">{formatDate(row.occurredOn)}</td>
-                  <td>
-                    <p className="font-medium">
-                      {row.title} {row.recurringId !== null && <Badge>Recurring</Badge>}{" "}
-                      <ReceiptCount row={row} />
-                    </p>
-                    <EntryDetails row={row} />
-                  </td>
-                  <td>{row.kind === "transfer" ? "Transfer" : (row.categoryName ?? "Uncategorised")}</td>
-                  <td>{accountLabel(row)}</td>
-                  <td className="figure">
-                    <EntryAmount row={row} />
-                  </td>
-                  <td>
-                    <RowActions row={row} onEdit={setEditing} onDelete={(entry) => setDeleting([entry.id])} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <label className="no-print mb-3 inline-flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" checked={allSelected} onChange={toggleAll} />
+            Select all on this page
+          </label>
 
-          {/* A list on phones. */}
-          <ul className="border-t border-ink md:hidden">
-            {rows.map((row) => (
-              <li key={row.id} className="flex gap-3 border-b border-rule py-3">
-                <input
-                  type="checkbox"
-                  aria-label={`Select ${row.title}`}
-                  checked={selected.has(row.id)}
-                  onChange={() => toggle(row.id)}
-                  className="mt-1.5"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 truncate font-medium">
-                      {row.title} <ReceiptCount row={row} />
-                    </p>
-                    <EntryAmount row={row} />
-                  </div>
-                  <p className="text-sm text-muted">
-                    {formatDate(row.occurredOn)}, {accountLabel(row)}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-muted">
-                      {row.kind === "transfer" ? "Transfer" : (row.categoryName ?? "Uncategorised")}
-                    </p>
-                    <RowActions row={row} onEdit={setEditing} onDelete={(entry) => setDeleting([entry.id])} />
-                  </div>
-                </div>
-              </li>
+          {/* Grouped by day when sorted by date; one stack when sorted by amount. */}
+          <div className="flex flex-col gap-5">
+            {groupRows(rows, sort.startsWith("date")).map((group) => (
+              <section key={group.key} aria-label={group.date ? dayHeading(group.date) : "Entries"}>
+                {group.date && <DayHeading date={group.date} rows={group.rows} />}
+                <CardStack>
+                  {group.rows.map((row) => (
+                    <TransactionCard
+                      key={row.id}
+                      row={row}
+                      showDate={!group.date}
+                      lead={
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${row.title}`}
+                          checked={selected.has(row.id)}
+                          onChange={() => toggle(row.id)}
+                        />
+                      }
+                      actions={<RowActions row={row} onEdit={setEditing} onDelete={(entry) => setDeleting([entry.id])} />}
+                    />
+                  ))}
+                </CardStack>
+              </section>
             ))}
-          </ul>
+          </div>
 
           <footer className="no-print mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
             <p>
@@ -442,47 +417,59 @@ export function TransactionsPage() {
   );
 }
 
-// "Bank" for ordinary entries, "Bank to Wallet" for transfers.
-function accountLabel(row: Transaction): string {
-  return row.toAccountName ? `${row.accountName} to ${row.toAccountName}` : row.accountName;
+interface RowGroup {
+  key: string;
+  // The shared date, or null when the rows are not grouped.
+  date: string | null;
+  rows: Transaction[];
 }
 
-// Income in green with a plus, spending in red with a minus, transfers plain.
-function EntryAmount({ row }: { row: Transaction }) {
-  if (row.kind === "transfer") {
-    return <Amount value={row.amount} currency={row.currency} />;
+// Splits rows into one group per day, keeping their order. The list is
+// already sorted by date when this is used.
+function groupRows(rows: Transaction[], byDay: boolean): RowGroup[] {
+  if (!byDay) {
+    return [{ key: "all", date: null, rows }];
   }
-  return <Amount value={row.kind === "income" ? row.amount : -row.amount} currency={row.currency} tone="flow" />;
+  const groups: RowGroup[] = [];
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === row.occurredOn) {
+      last.rows.push(row);
+    } else {
+      groups.push({ key: row.occurredOn, date: row.occurredOn, rows: [row] });
+    }
+  }
+  return groups;
 }
 
-// The smaller second line of a table row: payee, method, tags and notes.
-function EntryDetails({ row }: { row: Transaction }) {
-  const details = [row.counterparty, row.paymentMethod, row.notes].filter(Boolean).join(", ");
-  if (!details && row.tags.length === 0) {
-    return null;
+// "Thursday, 11 Dec 2026", following the date format chosen in Settings.
+function dayHeading(date: string, locale?: string): string {
+  const weekday = fromIso(date).toLocaleDateString(locale, { weekday: "long" });
+  return `${weekday}, ${formatDate(date, locale)}`;
+}
+
+// The day's date, and what was spent that day. Spending in different
+// currencies is listed separately, never added together.
+function DayHeading({ date, rows }: { date: string; rows: Transaction[] }) {
+  const { locale } = usePreferences();
+  const spent = new Map<string, number>();
+  for (const row of rows) {
+    // What counts as spending: purchases, EMI interest, less any refunds.
+    const amount = row.kind === "expense" ? row.amount : row.kind === "emi" ? row.interest : row.kind === "refund" ? -row.amount : 0;
+    if (amount !== 0) {
+      spent.set(row.currency, (spent.get(row.currency) ?? 0) + amount);
+    }
   }
+  const totals = [...spent]
+    .filter(([, amount]) => amount > 0)
+    .map(([currency, amount]) => formatMoney(amount, currency, { locale }))
+    .join(", ");
+
   return (
-    <p className="mt-0.5 flex flex-wrap items-center gap-1 text-sm text-muted">
-      {details}
-      {row.tags.map((tag) => (
-        <Badge key={tag}>{tag}</Badge>
-      ))}
-    </p>
-  );
-}
-
-// A paperclip and a count, shown only when the entry has receipts.
-function ReceiptCount({ row }: { row: Transaction }) {
-  if (row.attachmentCount === 0) {
-    return null;
-  }
-  const label = row.attachmentCount === 1 ? "1 receipt attached" : `${row.attachmentCount} receipts attached`;
-  return (
-    <span title={label} className="inline-flex items-center gap-0.5 align-middle text-[0.78rem] font-normal text-muted">
-      <Paperclip size={13} aria-hidden />
-      <span aria-hidden>{row.attachmentCount}</span>
-      <span className="sr-only">{label}</span>
-    </span>
+    <h2 className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 px-1 text-[0.82rem] text-muted">
+      <span className="font-semibold text-ink">{dayHeading(date, locale)}</span>
+      {totals && <span className="figure">{totals} spent</span>}
+    </h2>
   );
 }
 
@@ -494,12 +481,12 @@ interface RowActionsProps {
 
 function RowActions({ row, onEdit, onDelete }: RowActionsProps) {
   return (
-    <div className="no-print flex justify-end">
-      <IconButton label={`Edit ${row.title}`} onClick={() => onEdit(row)}>
-        <Pencil size={15} />
+    <div className="no-print flex">
+      <IconButton label={`Edit ${row.title}`} onClick={() => onEdit(row)} className="size-7 text-current! hover:bg-black/10">
+        <Pencil size={14} />
       </IconButton>
-      <IconButton label={`Delete ${row.title}`} onClick={() => onDelete(row)}>
-        <Trash2 size={15} />
+      <IconButton label={`Delete ${row.title}`} onClick={() => onDelete(row)} className="size-7 text-current! hover:bg-black/10">
+        <Trash2 size={14} />
       </IconButton>
     </div>
   );

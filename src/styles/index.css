@@ -1,71 +1,122 @@
 /*
  * Ledgerly design tokens.
  *
- * The look borrows from a paper ledger: ruled lines instead of boxes, figures
- * in aligned columns, one ink colour and one accent. Fonts are bundled with
- * the app, so nothing is fetched from the network.
+ * Entries are drawn as coloured cards in the dye colours of Indian cloth:
+ * turmeric, sindoor, neem, gulabi, clay and lapis, on an indigo page. The
+ * light theme keeps indigo as the ink, and AMOLED uses pure black with
+ * slightly deeper dyes. Fonts are bundled, so nothing comes from the network.
  */
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-sans/400.css";
-@import "@fontsource/ibm-plex-sans/500.css";
-@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/instrument-sans/400.css";
+@import "@fontsource/instrument-sans/500.css";
+@import "@fontsource/instrument-sans/600.css";
+@import "@fontsource/instrument-sans/700.css";
 
 :root {
   color-scheme: light;
-  --paper: #f5f6f3;
+  --paper: #eef0f6;
   --surface: #ffffff;
-  --sunken: #eceee9;
-  --ink: #17211c;
-  --muted: #5a6760;
-  --rule: #dadfd9;
-  --accent: #1b5e45;
+  --sunken: #e3e6ef;
+  --ink: #1c2552;
+  --muted: #56608a;
+  --rule: #d4d9e6;
+  /* Positive amounts, links and focus rings. */
+  --accent: #2f7445;
   --accent-ink: #ffffff;
-  --accent-soft: #e2efe8;
-  --negative: #a6382b;
-  --negative-soft: #f7e6e3;
-  --caution: #8a5a00;
-  --caution-soft: #f6ecd6;
-  --overlay: rgb(23 33 28 / 0.42);
+  --accent-soft: #e0eee4;
+  /* The add button and other main actions. */
+  --action: #e9b435;
+  --action-ink: #1c2552;
+  --negative: #b3341f;
+  --negative-soft: #f8e1dc;
+  --caution: #855700;
+  --caution-soft: #f6eacb;
+  --overlay: rgb(28 37 82 / 0.45);
+
+  /* Card colours. Text on every card uses --card-ink. */
+  --turmeric: #e9b435;
+  --sindoor: #c63a26;
+  --neem: #8aa964;
+  --gulabi: #e99bbb;
+  --clay: #cf966a;
+  --lapis: #8da0e6;
+  --chalk: #f7f3ea;
+  --ash: #cbc8c1;
+  --card-ink: #1c2552;
+
+  /* The phone's bottom bar. */
+  --nav: #1c2552;
+  --nav-ink: #eef0f6;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0f1412;
-  --surface: #161c19;
-  --sunken: #1d2521;
-  --ink: #e7ece8;
-  --muted: #98a59e;
-  --rule: #29332e;
-  --accent: #6cc7a0;
-  --accent-ink: #0b1d15;
-  --accent-soft: #1a3329;
-  --negative: #ea9082;
-  --negative-soft: #3a1f1b;
-  --caution: #e0b45c;
-  --caution-soft: #3a2e14;
-  --overlay: rgb(0 0 0 / 0.6);
+  --paper: #1c2552;
+  --surface: #242f64;
+  --sunken: #18204a;
+  --ink: #f1ecdf;
+  --muted: #b8bad0;
+  --rule: #3a4579;
+  --accent: #a8d08a;
+  --accent-ink: #1c2552;
+  --accent-soft: #2b3d5b;
+  --action: #e9b435;
+  --action-ink: #1c2552;
+  --negative: #f4907a;
+  --negative-soft: #4a2c43;
+  --caution: #f0c860;
+  --caution-soft: #423f59;
+  --overlay: rgb(6 9 30 / 0.6);
+
+  --turmeric: #e9b435;
+  --sindoor: #bf3522;
+  --neem: #84a35d;
+  --gulabi: #e78fb3;
+  --clay: #c98a5b;
+  --lapis: #7d93e0;
+  --chalk: #f1ecdf;
+  --ash: #b9b6ae;
+  --card-ink: #1c2552;
+
+  --nav: #f1ecdf;
+  --nav-ink: #1c2552;
 }
 
 /*
  * AMOLED dark: a pure black page, so OLED screens switch those pixels off.
- * Surfaces sit just above black so panels and rows can still be told apart.
+ * The dyes are a little deeper so cards do not glare in a dark room.
  */
 [data-theme="amoled"] {
   color-scheme: dark;
   --paper: #000000;
-  --surface: #0a0c0b;
-  --sunken: #151a17;
-  --ink: #eef2ef;
-  --muted: #9aa7a0;
-  --rule: #262e2a;
-  --accent: #6cc7a0;
-  --accent-ink: #04120c;
-  --accent-soft: #12281f;
-  --negative: #ea9082;
-  --negative-soft: #2e1714;
-  --caution: #e0b45c;
-  --caution-soft: #2c230f;
+  --surface: #0d0e13;
+  --sunken: #16171e;
+  --ink: #ede6d6;
+  --muted: #a7a398;
+  --rule: #272830;
+  --accent: #9cc07a;
+  --accent-ink: #000000;
+  --accent-soft: #17231a;
+  --action: #c99a2b;
+  --action-ink: #0b0d1a;
+  --negative: #ea826c;
+  --negative-soft: #2a1512;
+  --caution: #d9b04f;
+  --caution-soft: #2a2410;
   --overlay: rgb(0 0 0 / 0.75);
+
+  --turmeric: #c99a2b;
+  --sindoor: #a82d1c;
+  --neem: #67844b;
+  --gulabi: #c47595;
+  --clay: #a87249;
+  --lapis: #6077c4;
+  --chalk: #d9d2c2;
+  --ash: #8f8c85;
+  --card-ink: #0b0d1a;
+
+  --nav: #16171e;
+  --nav-ink: #ede6d6;
 }
 
 /* Expose the tokens to Tailwind as colour utilities: bg-paper, text-muted. */
@@ -79,17 +130,31 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
   --color-negative: var(--negative);
   --color-negative-soft: var(--negative-soft);
   --color-caution: var(--caution);
   --color-caution-soft: var(--caution-soft);
   --color-overlay: var(--overlay);
+  --color-turmeric: var(--turmeric);
+  --color-sindoor: var(--sindoor);
+  --color-neem: var(--neem);
+  --color-gulabi: var(--gulabi);
+  --color-clay: var(--clay);
+  --color-lapis: var(--lapis);
+  --color-chalk: var(--chalk);
+  --color-ash: var(--ash);
+  --color-card-ink: var(--card-ink);
+  --color-nav: var(--nav);
+  --color-nav-ink: var(--nav-ink);
 
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 8px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 }
 
 @layer base {
@@ -131,6 +196,123 @@
     white-space: nowrap;
   }
 
+  /*
+   * Entry cards. The text sits at the bottom so a card stays readable when
+   * the next one in the stack overlaps its lower edge.
+   */
+  .entry-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 6.4rem;
+    padding: 0.7rem 0.95rem 1.6rem;
+    border-radius: var(--radius-xl);
+    box-shadow: 0 -1px 0 rgb(0 0 0 / 0.1);
+  }
+
+  .entry-card-outline {
+    border: 2px dashed var(--ink);
+    box-shadow: none;
+  }
+
+  /*
+   * Income: a ticket with a notch on each side. The notches are two circles
+   * in the page colour, which is much cheaper to draw than a mask.
+   */
+  .entry-card-ticket::before,
+  .entry-card-ticket::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: -0.6rem;
+    border-radius: 50%;
+    background: var(--paper);
+  }
+
+  .entry-card-ticket::before {
+    left: -0.6rem;
+  }
+
+  .entry-card-ticket::after {
+    right: -0.6rem;
+  }
+
+  /* Refund: a torn top edge, drawn as small bites in the page colour. */
+  .entry-card-receipt::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0.6rem auto;
+    height: 0.45rem;
+    background: radial-gradient(circle at 0.35rem 0, var(--paper) 0.3rem, transparent 0.32rem) 0 0 / 0.7rem 100% repeat-x;
+  }
+
+  /* Lent or borrowed: a corner folded over, like a note of what is owed. */
+  .entry-card-folded::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-top-right-radius: var(--radius-xl);
+    background: linear-gradient(225deg, var(--paper) 50%, rgb(0 0 0 / 0.22) 50%);
+  }
+
+  /* Keep the buttons clear of the folded corner. */
+  .entry-card-folded > div:first-child {
+    padding-right: 1rem;
+  }
+
+  /* Balance correction: only a fine outline. */
+  .entry-card-thin {
+    border: 1.5px solid var(--rule);
+    box-shadow: none;
+  }
+
+  /* How an amount is made up: split parts, or principal and interest. */
+  .entry-card-bar {
+    display: flex;
+    gap: 3px;
+    margin-top: 0.45rem;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--card-ink);
+  }
+
+  .entry-card-bar > i {
+    height: 0.32rem;
+    border-radius: 999px;
+  }
+
+  .card-stack > * + * {
+    margin-top: -1.05rem;
+  }
+
+  /* Dashed cards would cross each other, so they sit apart. */
+  .card-stack > .entry-card-outline + *,
+  .card-stack > * + .entry-card-outline {
+    margin-top: 0.6rem;
+  }
+
+  /* Budget rings scroll sideways on narrow screens. */
+  .ring-row {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .ring-row > * {
+    scroll-snap-align: start;
+  }
+
+  .ring-row::-webkit-scrollbar {
+    display: none;
+  }
+
   /* A table drawn like a ledger page: rules between rows, no cell boxes. */
   .ledger {
     width: 100%;
@@ -162,11 +344,21 @@
   }
 }
 
-/* Dialogs and toasts ease in so it is clear where they came from. */
+/*
+ * Motion. Only opacity and transform are animated, which phones and
+ * computers can draw on the graphics chip without dropping frames. One curve
+ * is used everywhere: quick to start, slow to settle.
+ */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 180ms;
+  --calm: 320ms;
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 
@@ -176,20 +368,116 @@
   }
 }
 
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Each screen eases in when you move to it. */
+.page-enter {
+  animation: rise-in var(--calm) var(--ease-out) both;
+}
+
 dialog[open] {
-  animation: rise-in 140ms ease-out;
+  animation: pop-in 240ms var(--ease-out);
 }
 
 dialog[open]::backdrop {
-  animation: fade-in 140ms ease-out;
+  animation: fade-in 240ms var(--ease-out);
+}
+
+/* On phones a dialog is a sheet that slides up from the bottom. */
+@media (max-width: 639px) {
+  dialog[open] {
+    animation: sheet-up var(--calm) var(--ease-out);
+  }
 }
 
 [role="status"],
 [role="alert"] {
-  animation: rise-in 160ms ease-out;
+  animation: rise-in 220ms var(--ease-out);
+}
+
+/* Fields that fold open, such as the extra filters on a phone. */
+.reveal > * {
+  animation: rise-in 220ms var(--ease-out) both;
+}
+
+/* Colours and borders change smoothly on hover, focus and selection. */
+a,
+button,
+input,
+select,
+textarea,
+[role="tab"] {
+  transition:
+    background-color var(--quick) ease,
+    color var(--quick) ease,
+    border-color var(--quick) ease,
+    box-shadow var(--quick) ease,
+    opacity var(--quick) ease,
+    transform var(--quick) var(--ease-out);
+}
+
+/* Buttons sink a little while pressed. */
+button:active:not(:disabled),
+a[role="button"]:active {
+  transform: scale(0.97);
+}
+
+/* The highlight that slides to the current section in the rail and bar. */
+.nav-highlight {
+  position: absolute;
+  pointer-events: none;
+  transition:
+    transform var(--calm) var(--ease-out),
+    width var(--calm) var(--ease-out),
+    height var(--calm) var(--ease-out);
+}
+
+/* A chart fades in when its turn to be drawn comes. */
+.chart-in {
+  animation: fade-in 260ms var(--ease-out) both;
+}
+
+/* Budget rings fill up from empty when they first appear. */
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-empty);
+  }
+}
+
+.ring-arc {
+  animation: ring-fill 700ms var(--ease-out) both;
+  transition: stroke-dashoffset var(--calm) var(--ease-out);
+}
+
+.ring-row {
+  scroll-behavior: smooth;
+}
+
+/* A theme change cross-fades instead of flashing. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

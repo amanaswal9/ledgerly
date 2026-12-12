@@ -16,6 +16,13 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { accountKindLabels } from "./account-kinds";
 
+// Accounts where the sign of the opening balance is easy to get wrong.
+const balanceHints: Partial<Record<AccountKind, string>> = {
+  credit_card: "Enter what you owe as a negative amount.",
+  loan: "Enter what you owe as a negative amount.",
+  person: "Positive if they owe you, negative if you owe them.",
+};
+
 interface AccountFormProps {
   // The account to edit, or null to add a new one.
   account: Account | null;
@@ -23,6 +30,7 @@ interface AccountFormProps {
   onSaved: () => void;
 }
 
+// Adds an account, or edits the one it is given.
 export function AccountForm({ account, onClose, onSaved }: AccountFormProps) {
   const toast = useToast();
   const { defaultCurrency } = usePreferences();
@@ -112,7 +120,7 @@ export function AccountForm({ account, onClose, onSaved }: AccountFormProps) {
           currency={currency}
           onChange={setOpeningBalance}
           allowNegative
-          hint={kind === "credit_card" ? "Enter what you owe as a negative amount." : undefined}
+          hint={balanceHints[kind]}
         />
         <DateField
           label="Opening date"

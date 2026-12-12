@@ -90,7 +90,7 @@ export function setFinancialYearStart(month: number) {
 
 // The financial year containing `reference`, shifted by `offset` years.
 // With an April start, 3 December 2026 falls in 1 April 2026 to 31 March 2027.
-export function financialYearRange(reference = today(), offset = 0): DateRange {
+function financialYearRange(reference = today(), offset = 0): DateRange {
   const date = fromIso(reference);
   const startMonth = financialYearStartMonth - 1;
   const startYear = (date.getMonth() >= startMonth ? date.getFullYear() : date.getFullYear() - 1) + offset;

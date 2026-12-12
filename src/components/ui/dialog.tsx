@@ -40,10 +40,11 @@ export function Dialog({ open, title, description, onClose, children, footer, on
   return (
     <dialog
       ref={ref}
+      aria-label={title}
       onClose={onClose}
       // A click that lands on the dialog itself is a click on the backdrop.
       onClick={(event) => event.target === ref.current && onClose()}
-      className="m-auto w-full max-w-lg rounded-lg border border-rule bg-surface p-0 text-ink shadow-xl backdrop:bg-overlay max-sm:mb-[var(--keyboard-height,0px)] max-sm:max-w-none max-sm:rounded-b-none"
+      className="m-auto max-h-none w-full max-w-lg overflow-hidden rounded-lg border border-rule bg-surface p-0 text-ink shadow-xl backdrop:bg-overlay max-sm:mb-[var(--keyboard-height,0px)] max-sm:max-w-none max-sm:rounded-b-none"
     >
       {open && (
         <form onSubmit={handleSubmit} className="dialog-height flex flex-col">

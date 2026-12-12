@@ -65,6 +65,10 @@ export type AccountKind =
   | "credit_card"
   | "fixed_deposit"
   | "investment"
+  // Money owed on a loan; EMIs bring its negative balance back to zero.
+  | "loan"
+  // Money between you and one person: positive means they owe you.
+  | "person"
   | "custom";
 
 export interface Account {
@@ -127,7 +131,18 @@ export const categories = {
 
 // Transactions
 
-export type TransactionKind = EntryKind | "transfer";
+// Refunds lower their category's spending. An EMI pays a loan, with part of
+// it counted as interest. A balance correction is neither income nor
+// spending, and is the one kind whose amount may be negative.
+export type TransactionKind = EntryKind | "transfer" | "refund" | "emi" | "adjustment";
+
+// One part of a split bill.
+export interface SplitPart {
+  categoryId: number | null;
+  categoryName?: string | null;
+  amount: number;
+  note: string | null;
+}
 
 export interface Transaction {
   id: number;
@@ -150,6 +165,12 @@ export interface Transaction {
   tags: string[];
   // Number of receipts attached.
   attachmentCount: number;
+  // The interest part of an EMI; zero for every other kind.
+  interest: number;
+  accountKind: AccountKind;
+  toAccountKind: AccountKind | null;
+  // The parts of a split bill, empty otherwise.
+  splits: SplitPart[];
 }
 
 export interface TransactionInput {
@@ -165,6 +186,8 @@ export interface TransactionInput {
   occurredOn: string;
   notes: string | null;
   grossAmount: number | null;
+  interest?: number;
+  splits?: SplitPart[];
   tags: string[];
   // Only for a new income or expense entry: also create a recurring rule
   // with this entry as its first occurrence.
@@ -265,6 +288,9 @@ export interface BudgetInput {
 
 export const budgets = {
   list: (on: string) => invoke<BudgetProgress[]>("budgets_list", { on }),
+  // Up to twelve periods of one budget, ending with the one that contains `on`.
+  // The newest comes first.
+  history: (id: number, on: string) => invoke<BudgetProgress[]>("budget_history", { id, on }),
   save: (input: BudgetInput) => invoke<number>("budget_save", { input }),
   remove: (id: number) => invoke<void>("budget_delete", { id }),
 };

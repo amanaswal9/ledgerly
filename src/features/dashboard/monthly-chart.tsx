@@ -1,4 +1,5 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartSlot } from "@/components/ui/chart-slot";
 import type { MonthTotal } from "@/lib/api";
 import { formatMonth } from "@/lib/dates";
 import { currencyInfo, formatMoney } from "@/lib/money";
@@ -26,7 +27,7 @@ export function MonthlyChart({ months, currency }: MonthlyChartProps) {
 
   return (
     <div className="h-64 w-full" role="img" aria-label={`Monthly income and spending in ${currency}`}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ChartSlot>
         <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barGap={2}>
           <CartesianGrid vertical={false} stroke="var(--rule)" />
           <XAxis dataKey="month" tickLine={false} axisLine={{ stroke: "var(--rule)" }} tick={{ fill: "var(--muted)", fontSize: 12 }} />
@@ -52,7 +53,7 @@ export function MonthlyChart({ months, currency }: MonthlyChartProps) {
           <Bar dataKey="Income" fill="var(--accent)" radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />
           <Bar dataKey="Spending" fill="var(--negative)" radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />
         </BarChart>
-      </ResponsiveContainer>
+      </ChartSlot>
     </div>
   );
 }

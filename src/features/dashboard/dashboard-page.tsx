@@ -11,16 +11,20 @@ import {
   transactions as transactionsApi,
 } from "@/lib/api";
 import type { Account, BudgetProgress, CashFlow, NetWorth, Occurrence, Transaction } from "@/lib/api";
-import { addDays, endOfMonth, formatDate, presetRange, rangePresets, startOfMonth, today } from "@/lib/dates";
+import { addDays, endOfMonth, formatDate, fromIso, presetRange, rangePresets, startOfMonth, today } from "@/lib/dates";
 import type { DateRange, RangePreset } from "@/lib/dates";
-import { formatRate, groupByCurrency } from "@/lib/money";
+import { currencyInfo, decimalSeparator, formatMoney, formatRate, groupByCurrency } from "@/lib/money";
+import { categoryDye, dyeColour } from "@/lib/colours";
 import { useAsync } from "@/lib/use-async";
 import { usePreferences } from "@/app/preferences";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DateField, SelectField } from "@/components/ui/field";
-import { Badge, EmptyState, ErrorState, LoadingRows, PageHeader, ProgressBar } from "@/components/ui/feedback";
+import { EmptyState, ErrorState, LoadingRows, PageHeader } from "@/components/ui/feedback";
+import { CardStack, EntryCard } from "@/components/ui/entry-card";
+import { Ring } from "@/components/ui/ring";
+import { TransactionCard } from "@/features/transactions/transaction-card";
 import { useToast } from "@/components/ui/toast";
 import { MonthlyChart } from "./monthly-chart";
 import { parseVisible, sections, serializeVisible } from "./sections";
@@ -98,7 +102,15 @@ export function DashboardPage() {
         }
       />
 
+      <MonthSpending />
+
       <div className="flex flex-col gap-10">
+        {show("budgets") && (
+          <Section title="Budgets" note="Current period, most used first">
+            <BudgetRings />
+          </Section>
+        )}
+
         {show("cash_flow") && (
           <Section title="Cash flow" note={`${formatDate(range.from)} to ${formatDate(range.to)}`}>
             <div className="no-print mb-4 flex flex-wrap items-end gap-3">
@@ -159,11 +171,6 @@ export function DashboardPage() {
           </Section>
         )}
 
-        {show("budgets") && (
-          <Section title="Budgets" note="Current period" link={{ to: "/budgets", label: "All budgets" }}>
-            <BudgetUse />
-          </Section>
-        )}
 
         {show("upcoming") && (
           <Section
@@ -440,17 +447,19 @@ function Trend({ accounts }: { accounts: Account[] }) {
   );
 }
 
+// Each currency gets its own row of tiles; balances are never added across
+// currencies.
 function AccountBalances({ accounts }: { accounts: Account[] }) {
   return (
-    <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+    <div className="flex flex-col gap-5">
       {[...groupByCurrency(accounts)].map(([currency, rows]) => (
         <div key={currency}>
-          <h3 className="border-b border-ink pb-1 text-sm font-medium text-muted">{currency}</h3>
-          <ul>
+          <h3 className="mb-2 text-sm font-semibold text-muted">{currency}</h3>
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {rows.map((account) => (
-              <li key={account.id} className="flex items-baseline justify-between gap-3 border-b border-rule py-2">
-                <span className="truncate">{account.name}</span>
-                <Amount value={account.balance} currency={currency} />
+              <li key={account.id} className="rounded-2xl border border-rule bg-surface px-3.5 py-3">
+                <p className="truncate text-[0.78rem] text-muted">{account.name}</p>
+                <Amount value={account.balance} currency={currency} className="text-lg font-bold" />
               </li>
             ))}
           </ul>
@@ -460,7 +469,16 @@ function AccountBalances({ accounts }: { accounts: Account[] }) {
   );
 }
 
-function BudgetUse() {
+// How far through its limit a budget is, for sorting: over budget first,
+// then the fullest.
+function usage(budget: BudgetProgress): number {
+  return budget.allocated > 0 ? budget.spent / budget.allocated : budget.spent > 0 ? Infinity : 0;
+}
+
+// Budgets as a row of rings, most urgent first. On a phone the row scrolls
+// sideways and the next ring peeks in at the edge.
+function BudgetRings() {
+  const { locale } = usePreferences();
   const { data, error, reload } = useAsync(() => budgetsApi.list(today()), []);
 
   if (error) {
@@ -470,30 +488,49 @@ function BudgetUse() {
     return <LoadingRows rows={2} />;
   }
   if (data.length === 0) {
-    return <Nothing>No budgets apply today. Set one up to see how much of it is used.</Nothing>;
+    return (
+      <Nothing>
+        No budgets apply today.{" "}
+        <Link to="/budgets" className="font-medium text-accent underline">
+          Add your first budget
+        </Link>
+      </Nothing>
+    );
   }
 
+  const sorted = [...data].sort((a, b) => usage(b) - usage(a));
   return (
-    <ul className="border-t border-ink">
-      {data.map((budget: BudgetProgress) => (
-        <li key={budget.id} className="border-b border-rule py-3">
-          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="font-medium">
-              {budget.name} {budget.remaining < 0 && <Badge tone="negative">Over budget</Badge>}
-            </p>
-            <p className="text-sm text-muted">
-              <Amount value={budget.spent} currency={budget.currency} className="text-ink" /> of{" "}
-              <Amount value={budget.allocated} currency={budget.currency} />
-            </p>
-          </div>
-          <ProgressBar value={budget.spent} max={budget.allocated} label={`${budget.name} budget used`} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="ring-row -mx-4 px-4 md:mx-0 md:px-0">
+        {sorted.map((budget) => {
+          const over = budget.remaining < 0;
+          const note = over
+            ? `${formatMoney(-budget.remaining, budget.currency, { locale })} over`
+            : `${formatMoney(budget.remaining, budget.currency, { locale })} left`;
+          return (
+            <li key={budget.id} className="w-[6.4rem] shrink-0">
+              <Ring
+                value={budget.spent}
+                max={budget.allocated}
+                colour={dyeColour(categoryDye(budget.categoryId))}
+                label={`${budget.name} budget, ${over ? "over" : `${Math.round(usage(budget) * 100)}% used`}`}
+                size={84}
+              />
+              <p className="mt-2 truncate text-sm font-semibold">{budget.name}</p>
+              <p className={over ? "figure text-[0.78rem] text-negative" : "figure text-[0.78rem] text-muted"}>{note}</p>
+            </li>
+          );
+        })}
+      </ul>
+      <Link to="/budgets" className="no-print mt-3 inline-block text-sm font-medium text-accent underline">
+        All {data.length} {data.length === 1 ? "budget" : "budgets"}
+      </Link>
+    </>
   );
 }
 
 function Upcoming() {
+  const { locale } = usePreferences();
   const until = addDays(today(), UPCOMING_DAYS);
   const { data, error, reload } = useAsync(() => recurringApi.upcoming(until), [until]);
 
@@ -507,22 +544,21 @@ function Upcoming() {
     return <Nothing>Nothing is due. Recurring bills and salary appear here once you set them up.</Nothing>;
   }
 
+  // Not paid or received yet, so drawn as dashed outlines.
   return (
-    <ul className="border-t border-ink">
+    <CardStack>
       {data.map((item: Occurrence) => (
-        <li key={`${item.ruleId}-${item.dueOn}`} className="flex items-baseline justify-between gap-3 border-b border-rule py-2">
-          <div className="min-w-0">
-            <p className="truncate">
-              {item.title} {item.overdue && <Badge tone="caution">Overdue</Badge>}
-            </p>
-            <p className="text-sm text-muted">
-              {formatDate(item.dueOn)}, {item.accountName}
-            </p>
-          </div>
-          <Amount value={item.kind === "income" ? item.amount : -item.amount} currency={item.currency} tone="flow" />
-        </li>
+        <EntryCard
+          key={`${item.ruleId}-${item.dueOn}`}
+          shape="outline"
+          kind={item.kind === "income" ? "Income, not received yet" : "Bill, not paid yet"}
+          detail={`${item.overdue ? "Was due" : "Due"} ${formatDate(item.dueOn)}, ${item.accountName}`}
+          title={item.title}
+          amount={formatMoney(item.kind === "income" ? item.amount : -item.amount, item.currency, { locale, signed: item.kind === "income" })}
+          corner={item.overdue ? <span className="rounded-full bg-caution-soft px-2 py-0.5 text-[0.7rem] font-semibold text-caution">Overdue</span> : undefined}
+        />
       ))}
-    </ul>
+    </CardStack>
   );
 }
 
@@ -540,25 +576,69 @@ function Recent() {
   }
 
   return (
-    <ul className="border-t border-ink">
+    <CardStack>
       {data.rows.map((row: Transaction) => (
-        <li key={row.id} className="flex items-baseline justify-between gap-3 border-b border-rule py-2">
-          <div className="min-w-0">
-            <p className="truncate">{row.title}</p>
-            <p className="text-sm text-muted">
-              {formatDate(row.occurredOn)},{" "}
-              {row.kind === "transfer"
-                ? `${row.accountName} to ${row.toAccountName}`
-                : (row.categoryName ?? "Uncategorised")}
-            </p>
-          </div>
-          {row.kind === "transfer" ? (
-            <Amount value={row.amount} currency={row.currency} />
-          ) : (
-            <Amount value={row.kind === "income" ? row.amount : -row.amount} currency={row.currency} tone="flow" />
-          )}
-        </li>
+        <TransactionCard key={row.id} row={row} />
       ))}
-    </ul>
+    </CardStack>
+  );
+}
+
+// The headline: what has been spent so far this month, in the default
+// currency. Other currencies are listed underneath, never added to it.
+function MonthSpending() {
+  const { defaultCurrency, locale } = usePreferences();
+  const from = startOfMonth(today());
+  const to = today();
+  const { data } = useAsync(() => reports.cashFlow(from, to), [from, to]);
+
+  if (!data) {
+    return <div className="mb-10 h-28" aria-hidden />;
+  }
+
+  const main = data.find((row) => row.currency === defaultCurrency) ?? data[0];
+  const others = data.filter((row) => row !== main && row.expense > 0);
+  const month = fromIso(to).toLocaleDateString(locale, { month: "long" });
+  const days = `1 to ${fromIso(to).getDate()} ${month}`;
+
+  return (
+    <section aria-label="Spent this month" className="mb-10">
+      <p className="text-3xl font-bold tracking-tight">{month}</p>
+      <p className="text-sm text-muted">{days}</p>
+      {main ? (
+        <>
+          <p className="mt-4 text-[2.6rem] font-bold leading-none tracking-tight md:text-[3.2rem]">
+            <BigAmount value={main.expense} currency={main.currency} />
+          </p>
+          <p className="mt-1.5 text-sm text-muted">
+            spent of {formatMoney(main.income, main.currency, { locale })} that came in
+          </p>
+          {others.length > 0 && (
+            <p className="figure mt-1 text-sm text-muted">
+              Also spent {others.map((row) => formatMoney(row.expense, row.currency, { locale })).join(" and ")}, shown separately
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mt-4 text-sm text-muted">Nothing recorded yet this month.</p>
+      )}
+    </section>
+  );
+}
+
+// A large amount with its decimals faded, such as 30,730.50.
+function BigAmount({ value, currency }: { value: number; currency: string }) {
+  const { locale } = usePreferences();
+  const text = formatMoney(value, currency, { locale });
+  const mark = decimalSeparator(locale);
+  const cut = currencyInfo(currency).minorUnits > 0 ? text.lastIndexOf(mark) : -1;
+  if (cut < 0) {
+    return <span>{text}</span>;
+  }
+  return (
+    <span>
+      {text.slice(0, cut)}
+      <span className="text-muted opacity-70">{text.slice(cut)}</span>
+    </span>
   );
 }

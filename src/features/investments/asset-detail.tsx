@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartSlot } from "@/components/ui/chart-slot";
 import { investments as investmentsApi } from "@/lib/api";
 import type { Holding, Trade, Valuation } from "@/lib/api";
 import { formatDate } from "@/lib/dates";
@@ -289,7 +290,7 @@ function PriceHistory({ valuations, currency }: { valuations: Valuation[]; curre
       {/* One point is not a trend, so the chart waits for a second price. */}
       {points.length > 1 && (
         <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ChartSlot>
             <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--rule)" vertical={false} />
               <XAxis
@@ -324,7 +325,7 @@ function PriceHistory({ valuations, currency }: { valuations: Valuation[]; curre
                 isAnimationActive={false}
               />
             </LineChart>
-          </ResponsiveContainer>
+          </ChartSlot>
         </div>
       )}
 

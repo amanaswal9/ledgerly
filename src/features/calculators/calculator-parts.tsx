@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { currencyInfo } from "@/lib/money";
+import { formatDecimalMoney } from "@/lib/money";
 import { TextField } from "@/components/ui/field";
 
 // Formats a decimal amount with the currency's symbol and decimal places.
@@ -16,12 +16,7 @@ export interface CalculatorProps {
 // Builds a formatter for calculator results. The currency only decides the
 // symbol and the number of decimals; no amounts are converted.
 export function moneyFormatter(currency: string, locale: string | undefined): MoneyFormatter {
-  const { symbol, minorUnits } = currencyInfo(currency);
-  const format = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: minorUnits,
-    maximumFractionDigits: minorUnits,
-  });
-  return (value) => `${value < 0 ? "−" : ""}${symbol}${format.format(Math.abs(value))}`;
+  return (value) => formatDecimalMoney(value, currency, 0, locale);
 }
 
 // Formats a percentage with up to two decimals.

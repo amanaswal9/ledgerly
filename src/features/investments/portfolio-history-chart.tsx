@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartSlot } from "@/components/ui/chart-slot";
 import { investments as investmentsApi } from "@/lib/api";
 import { formatMonth } from "@/lib/dates";
 import { currencyInfo, formatMoney } from "@/lib/money";
@@ -59,7 +60,7 @@ export function PortfolioHistoryChart({ currency, revision }: PortfolioHistoryCh
         </p>
       ) : (
         <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ChartSlot>
             <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--rule)" vertical={false} />
               <XAxis
@@ -106,7 +107,7 @@ export function PortfolioHistoryChart({ currency, revision }: PortfolioHistoryCh
                 isAnimationActive={false}
               />
             </LineChart>
-          </ResponsiveContainer>
+          </ChartSlot>
         </div>
       )}
     </section>

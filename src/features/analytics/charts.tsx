@@ -14,11 +14,11 @@ import {
   Line,
   LineChart,
   ReferenceLine,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { ChartSlot } from "@/components/ui/chart-slot";
 import type { CategoryTotal, MonthTotal, NetWorthPoint, PortfolioPoint, YearTotal } from "@/lib/api";
 import { formatMonth } from "@/lib/dates";
 import { currencyInfo, formatMoney } from "@/lib/money";
@@ -59,7 +59,7 @@ interface ChartPanelProps {
 }
 
 // A titled frame that gives its chart a fixed height, or explains why it is empty.
-export function ChartPanel({ title, description, emptyMessage, empty, height = 260, children }: ChartPanelProps) {
+function ChartPanel({ title, description, emptyMessage, empty, height = 260, children }: ChartPanelProps) {
   return (
     <section aria-label={title} className="break-inside-avoid">
       <h2 className="text-base font-semibold">{title}</h2>
@@ -68,9 +68,9 @@ export function ChartPanel({ title, description, emptyMessage, empty, height = 2
         <p className="mt-3 border-y border-rule py-6 text-sm text-muted">{emptyMessage}</p>
       ) : (
         <div className="mt-3" style={{ height }}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ChartSlot>
             {children}
-          </ResponsiveContainer>
+          </ChartSlot>
         </div>
       )}
     </section>

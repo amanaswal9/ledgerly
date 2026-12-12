@@ -74,6 +74,37 @@ test.describe("wide window", () => {
   }
 });
 
+test("the add button opens a new entry from any section", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await installFakeBackend(page);
+  await page.goto("/#/goals");
+  await settled(page, "Savings Goals");
+
+  await page.getByRole("link", { name: "Add an entry" }).click();
+  await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a budget can be compared with its past periods", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await installFakeBackend(page);
+  await page.goto("/#/budgets");
+  await settled(page, "Budgets");
+
+  await page.getByRole("button", { name: "Compare past periods of Groceries" }).click();
+  const dialog = page.getByRole("dialog", { name: "Groceries: past periods" });
+  await expect(dialog.getByRole("listitem")).toHaveCount(3);
+  // The current period is not over, so only the two before it are averaged.
+  await expect(dialog.getByText("Average spent in the 2 earlier periods")).toContainText("15,000.00");
+
+  if (shotsFolder) {
+    mkdirSync(shotsFolder, { recursive: true });
+    await page.screenshot({ path: join(shotsFolder, "budget-history.png") });
+  }
+  expect(errors).toEqual([]);
+});
+
 test.describe("phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -85,8 +116,10 @@ test.describe("phone", () => {
     await expect(page.locator("aside")).toBeHidden();
     const bar = page.getByRole("navigation", { name: "Main" });
     await expect(bar).toBeVisible();
-    await expect(bar.getByRole("link")).toHaveCount(4);
+    // Three sections and More in the capsule; the add button sits beside it.
+    await expect(bar.getByRole("link")).toHaveCount(3);
     await expect(bar.getByRole("button", { name: "More" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add an entry" })).toBeVisible();
   });
 
   test("reaches the other sections through More", async ({ page }) => {

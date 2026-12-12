@@ -1,4 +1,5 @@
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartSlot } from "@/components/ui/chart-slot";
 import type { AssetKind, Holding } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
 import { usePreferences } from "@/app/preferences";
@@ -44,7 +45,7 @@ export function AllocationChart({ holdings, currency }: AllocationChartProps) {
   return (
     <figure>
       <div style={{ height: rows.length * 40 + 24 }} className="w-full">
-        <ResponsiveContainer width="100%" height="100%">
+        <ChartSlot>
           <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }}>
             <XAxis type="number" hide domain={[0, "dataMax"]} />
             <YAxis
@@ -70,7 +71,7 @@ export function AllocationChart({ holdings, currency }: AllocationChartProps) {
             />
             <Bar dataKey="value" fill="var(--accent)" radius={[0, 3, 3, 0]} barSize={18} isAnimationActive={false} />
           </BarChart>
-        </ResponsiveContainer>
+        </ChartSlot>
       </div>
       {/* The same figures as text, for screen readers and for print. */}
       <figcaption className="mt-1 text-sm text-muted">

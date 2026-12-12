@@ -120,6 +120,8 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
     { id: 2, name: "Wallet cash", kind: "cash", currency: "INR", openingBalance: 500000, openingDate: day(-300), institution: null, description: null, archived: false, balance: 342000 },
     { id: 3, name: "Credit card", kind: "credit_card", currency: "INR", openingBalance: 0, openingDate: day(-300), institution: "HDFC", description: null, archived: false, balance: -1865000 },
     { id: 4, name: "Travel card", kind: "wallet", currency: "USD", openingBalance: 50000, openingDate: day(-300), institution: null, description: null, archived: false, balance: 41250 },
+    { id: 5, name: "Ravi", kind: "person", currency: "INR", openingBalance: 0, openingDate: day(-30), institution: null, description: null, archived: false, balance: 300000 },
+    { id: 6, name: "Home loan", kind: "loan", currency: "INR", openingBalance: -250000000, openingDate: day(-300), institution: "SBI", description: null, archived: false, balance: -248160000 },
   ];
 
   const categories = [
@@ -140,9 +142,11 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
     categoryId: number | null,
     occurredOn: string,
     accountId = 1,
+    extra: Record<string, unknown> = {},
   ) => {
     const account = accounts[accountId - 1];
     const category = categories.find((item) => item.id === categoryId);
+    const target = typeof extra.toAccountId === "number" ? accounts[extra.toAccountId - 1] : kind === "transfer" ? accounts[1] : null;
     return {
       id,
       kind,
@@ -151,8 +155,8 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
       currency: account.currency,
       accountId,
       accountName: account.name,
-      toAccountId: kind === "transfer" ? 2 : null,
-      toAccountName: kind === "transfer" ? "Wallet cash" : null,
+      toAccountId: target ? target.id : null,
+      toAccountName: target ? target.name : null,
       categoryId,
       categoryName: category ? category.name : null,
       counterparty: null,
@@ -163,6 +167,11 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
       recurringId: null,
       tags: [],
       attachmentCount: 0,
+      interest: 0,
+      accountKind: account.kind,
+      toAccountKind: target ? target.kind : null,
+      splits: [],
+      ...extra,
     };
   };
 
@@ -173,6 +182,16 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
     entry(4, "transfer", "Cash withdrawal", 500000, null, day(-1)),
     entry(5, "expense", "Dinner with family", 228000, 11, day(0), 3),
     entry(6, "expense", "Airport coffee", 875, 11, day(-5), 4),
+    entry(7, "refund", "Returned shoes", 129900, 11, day(-3), 3),
+    entry(8, "expense", "Supermarket", 250000, null, day(-3), 3, {
+      splits: [
+        { categoryId: 10, categoryName: "Groceries", amount: 145000, note: null },
+        { categoryId: 9, categoryName: "Housing", amount: 105000, note: null },
+      ],
+    }),
+    entry(9, "emi", "Home loan EMI", 1840000, 9, day(-4), 1, { toAccountId: 6, interest: 1600000 }),
+    entry(10, "transfer", "Money to Ravi", 300000, null, day(-6), 2, { toAccountId: 5 }),
+    entry(11, "adjustment", "Balance correction", -12000, null, day(-6), 2),
   ];
 
   const budgets = [
@@ -256,8 +275,15 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
 
     categories_list: () => categories,
     transactions_list: () => ({ rows: transactions, total: transactions.length }),
+    // Saved entries are recorded as calls; the list itself stays the same.
+    transaction_save: () => 1000 + transactions.length,
     attachments_list: () => [],
     budgets_list: () => budgets,
+    budget_history: () => [
+      budgets[0],
+      { ...budgets[0], spent: 1620000, remaining: -120000, periodStart: day(-33), periodEnd: day(-3) },
+      { ...budgets[0], spent: 1380000, remaining: 120000, periodStart: day(-63), periodEnd: day(-34) },
+    ],
     budget_templates_list: () => [],
     goals_list: () => goals,
     goal_contributions: () => [],

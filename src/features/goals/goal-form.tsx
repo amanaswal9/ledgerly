@@ -22,6 +22,7 @@ interface GoalFormProps {
   onSaved: () => void;
 }
 
+// Adds a savings goal, or edits the one it is given.
 export function GoalForm({ goal, onClose, onSaved }: GoalFormProps) {
   const toast = useToast();
   const { defaultCurrency } = usePreferences();
@@ -39,6 +40,7 @@ export function GoalForm({ goal, onClose, onSaved }: GoalFormProps) {
   const linkable = (accounts.data ?? []).filter((account) => account.currency === currency);
   const valid = name.trim() !== "" && targetAmount !== null && targetAmount > 0;
 
+  // The linked account is cleared because it was in the old currency.
   const changeCurrency = (code: string) => {
     setCurrency(code);
     setAccountId(null);

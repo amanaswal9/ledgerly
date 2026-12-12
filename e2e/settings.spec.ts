@@ -30,10 +30,11 @@ test.describe("appearance and formats", () => {
     const calls = await callsTo(page, "setting_set");
     expect(calls.at(-1)?.args).toEqual({ key: "date_format", value: "ymd" });
 
-    await page.getByRole("link", { name: "Transactions", exact: true }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Transactions", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
-    // The sample entries are dated around today, so an ISO date must appear.
-    await expect(page.getByText(/^\d{4}-\d{2}-\d{2}$/).first()).toBeVisible();
+    // The sample entries are dated around today, so an ISO date must appear
+    // in the day headings.
+    await expect(page.getByRole("heading", { name: /, \d{4}-\d{2}-\d{2}$/ }).first()).toBeVisible();
   });
 });
 
@@ -145,6 +146,23 @@ test.describe("accounts", () => {
     await expect(page.getByRole("cell", { name: "Emergency fund", exact: true })).toBeVisible();
   });
 
+  test("a decimal comma is understood when the number format uses one", async ({ page }) => {
+    await installFakeBackend(page);
+    await openSettings(page);
+    await page.getByLabel("Number format").selectOption("de-DE");
+
+    await page.getByRole("navigation").getByRole("link", { name: "Accounts & Wallets" }).click();
+    await page.getByRole("button", { name: "Add account" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Account name").fill("Girokonto");
+    await dialog.getByLabel("Opening balance").fill("1.012,50");
+    await dialog.getByRole("button", { name: "Add account" }).click();
+
+    await expect.poll(async () => (await callsTo(page, "account_save")).length).toBe(1);
+    const [call] = await callsTo(page, "account_save");
+    expect(call.args).toMatchObject({ input: { name: "Girokonto", openingBalance: 101250 } });
+  });
+
   test("an invalid amount cannot be saved", async ({ page }) => {
     await installFakeBackend(page);
     await page.goto("/#/accounts");
@@ -156,4 +174,19 @@ test.describe("accounts", () => {
     await expect(dialog.getByText("Enter a valid amount.")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Add account" })).toBeDisabled();
   });
+});
+
+test("every licence can be read inside the app", async ({ page }) => {
+  await installFakeBackend(page);
+  await openSettings(page);
+  await page.getByRole("button", { name: "Read all licences" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Licences" });
+  await dialog.getByText("Ledgerly", { exact: true }).click();
+  await expect(dialog.getByText("GNU GENERAL PUBLIC LICENSE").first()).toBeVisible();
+  await dialog.getByText(/^react 1/).click();
+  await expect(dialog.getByText(/Meta Platforms/).first()).toBeVisible();
+  // Only the list scrolls. The dialog around it must not get a second bar.
+  const overflow = await dialog.evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect(overflow).toBe(0);
 });

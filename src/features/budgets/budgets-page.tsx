@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { History, Pencil, Plus, Trash2 } from "lucide-react";
 import { budgets as budgetsApi, categories as categoriesApi } from "@/lib/api";
 import type { BudgetProgress } from "@/lib/api";
 import { addDays, endOfMonth, formatDate, startOfMonth, today } from "@/lib/dates";
@@ -9,9 +9,12 @@ import { Amount } from "@/components/ui/amount";
 import { Button, IconButton } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { DateField } from "@/components/ui/field";
-import { Badge, EmptyState, ErrorState, LoadingRows, PageHeader, ProgressBar } from "@/components/ui/feedback";
+import { Badge, EmptyState, ErrorState, LoadingRows, PageHeader } from "@/components/ui/feedback";
+import { Ring } from "@/components/ui/ring";
+import { categoryDye, dyeColour } from "@/lib/colours";
 import { useToast } from "@/components/ui/toast";
 import { BudgetForm, periodLabels } from "./budget-form";
+import { BudgetHistoryDialog } from "./budget-history-dialog";
 import { SaveTemplateDialog, TemplatesDialog } from "./budget-templates";
 
 export function BudgetsPage() {
@@ -24,6 +27,7 @@ export function BudgetsPage() {
   // `null` adds a new budget. `undefined` means the form is closed.
   const [editing, setEditing] = useState<BudgetProgress | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<BudgetProgress | null>(null);
+  const [comparing, setComparing] = useState<BudgetProgress | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showingTemplates, setShowingTemplates] = useState(false);
 
@@ -104,7 +108,13 @@ export function BudgetsPage() {
               <h2 className="border-b border-ink pb-1 text-sm font-semibold">{currency}</h2>
               <ul>
                 {rows.map((budget) => (
-                  <BudgetRow key={budget.id} budget={budget} onEdit={setEditing} onDelete={setDeleting} />
+                  <BudgetRow
+                    key={budget.id}
+                    budget={budget}
+                    onCompare={setComparing}
+                    onEdit={setEditing}
+                    onDelete={setDeleting}
+                  />
                 ))}
               </ul>
             </section>
@@ -124,6 +134,7 @@ export function BudgetsPage() {
         />
       )}
 
+      {comparing && <BudgetHistoryDialog budget={comparing} on={on} onClose={() => setComparing(null)} />}
       {savingTemplate && <SaveTemplateDialog onClose={() => setSavingTemplate(false)} />}
       {showingTemplates && <TemplatesDialog onClose={() => setShowingTemplates(false)} onApplied={reload} />}
 
@@ -142,18 +153,27 @@ export function BudgetsPage() {
 
 interface BudgetRowProps {
   budget: BudgetProgress;
+  onCompare: (budget: BudgetProgress) => void;
   onEdit: (budget: BudgetProgress) => void;
   onDelete: (budget: BudgetProgress) => void;
 }
 
 // One budget: its period, a usage bar and the three figures behind it.
-function BudgetRow({ budget, onEdit, onDelete }: BudgetRowProps) {
+function BudgetRow({ budget, onCompare, onEdit, onDelete }: BudgetRowProps) {
   const { currency } = budget;
   const overspent = budget.remaining < 0;
   const nearLimit = !overspent && budget.allocated > 0 && budget.spent / budget.allocated >= 0.85;
 
   return (
-    <li className="border-b border-rule py-4">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 border-b border-rule py-4">
+      <Ring
+        value={budget.spent}
+        max={budget.allocated}
+        colour={dyeColour(categoryDye(budget.categoryId))}
+        label={`${budget.name} budget used`}
+        size={68}
+        className="row-span-3"
+      />
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div>
           <p className="font-medium">
@@ -166,6 +186,12 @@ function BudgetRow({ budget, onEdit, onDelete }: BudgetRowProps) {
           </p>
         </div>
         <div className="no-print flex">
+          {/* A custom budget covers one period, so it has nothing to compare. */}
+          {budget.period !== "custom" && (
+            <IconButton label={`Compare past periods of ${budget.name}`} onClick={() => onCompare(budget)}>
+              <History size={15} />
+            </IconButton>
+          )}
           <IconButton label={`Edit ${budget.name}`} onClick={() => onEdit(budget)}>
             <Pencil size={15} />
           </IconButton>
@@ -173,10 +199,6 @@ function BudgetRow({ budget, onEdit, onDelete }: BudgetRowProps) {
             <Trash2 size={15} />
           </IconButton>
         </div>
-      </div>
-
-      <div className="mt-3">
-        <ProgressBar value={budget.spent} max={budget.allocated} label={`${budget.name} budget used`} />
       </div>
 
       <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">

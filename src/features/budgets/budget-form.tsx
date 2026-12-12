@@ -23,6 +23,7 @@ interface BudgetFormProps {
   onSaved: () => void;
 }
 
+// Adds a budget, or edits the one it is given.
 export function BudgetForm({ budget, categories, onClose, onSaved }: BudgetFormProps) {
   const toast = useToast();
   const { defaultCurrency } = usePreferences();
@@ -37,6 +38,7 @@ export function BudgetForm({ budget, categories, onClose, onSaved }: BudgetFormP
   const [carryForward, setCarryForward] = useState(budget?.carryForward ?? false);
   const [busy, setBusy] = useState(false);
 
+  // Only a one-off budget has an end date. The others repeat.
   const custom = period === "custom";
   const endsBeforeStart = custom && endOn !== "" && endOn < startOn;
   const valid =

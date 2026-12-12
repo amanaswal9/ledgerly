@@ -23,6 +23,8 @@ function Landing() {
   return landingPage === "/" ? <DashboardPage /> : <Navigate to={landingPage} replace />;
 }
 
+// The wrappers are in order: nothing inside VaultGate runs until the data is
+// open, and preferences are read from that data.
 export function App() {
   return (
     <ToastProvider>

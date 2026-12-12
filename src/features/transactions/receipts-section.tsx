@@ -16,7 +16,7 @@ import { useToast } from "@/components/ui/toast";
 
 // The backend enforces the same limits. They are repeated here so the form
 // can explain them before a file is refused.
-export const MAX_RECEIPTS = 5;
+const MAX_RECEIPTS = 5;
 const RECEIPT_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "pdf"];
 const LIMITS_NOTE = `JPEG, PNG, WebP or PDF, up to 5 MB each and ${MAX_RECEIPTS} per entry.`;
 

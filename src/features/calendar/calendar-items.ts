@@ -23,7 +23,7 @@ export interface CalendarItem {
 }
 
 // The Monday on or before `iso`.
-export function weekStart(iso: string): string {
+function weekStart(iso: string): string {
   const daysSinceMonday = (fromIso(iso).getDay() + 6) % 7;
   return addDays(iso, -daysSinceMonday);
 }

@@ -14,6 +14,7 @@ import { CategoriesSection } from "./categories-section";
 import { NotificationsSection } from "./notifications-section";
 import { SecuritySection } from "./security-section";
 import { SettingsSection } from "./settings-section";
+import { SpreadsheetSection } from "./spreadsheet-section";
 
 // Number formats on offer. The empty value follows the device.
 const locales = [
@@ -142,6 +143,7 @@ export function SettingsPage() {
         <NotificationsSection />
         <SecuritySection />
         <BackupSection />
+        <SpreadsheetSection />
         <DatabaseSection />
         <AboutSection />
       </div>

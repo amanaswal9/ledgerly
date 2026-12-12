@@ -20,7 +20,7 @@ export const PF_MONTHLY_WAGE_CEILING = 15000;
 export const GRATUITY_RATE_PERCENT = 4.81;
 
 // Most that section 80C lets the old regime deduct for provident fund.
-export const SECTION_80C_LIMIT = 150000;
+const SECTION_80C_LIMIT = 150000;
 
 export interface SalaryStructureInput {
   annualCtc: number;

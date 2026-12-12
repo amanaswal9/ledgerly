@@ -16,6 +16,8 @@ interface AssetFormProps {
   onSaved: () => void;
 }
 
+// Adds an asset, or edits the one it is given. What was bought or sold is
+// recorded separately, in the trade form.
 export function AssetForm({ asset, onClose, onSaved }: AssetFormProps) {
   const toast = useToast();
   const { defaultCurrency } = usePreferences();

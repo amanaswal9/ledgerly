@@ -17,8 +17,10 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     colorScheme: "light",
   },
+  // The tests run against the production build, the same code the app ships,
+  // so timings such as the smoothness check mean what they say.
   webServer: {
-    command: "npm run dev",
+    command: "npm run build && npx vite preview --port 1420 --strictPort",
     url: "http://localhost:1420",
     reuseExistingServer: true,
   },

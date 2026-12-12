@@ -9,5 +9,7 @@ export const accountKindLabels: Record<AccountKind, string> = {
   credit_card: "Credit card",
   fixed_deposit: "Fixed deposit",
   investment: "Investment account",
+  loan: "Loan",
+  person: "Person (money lent or borrowed)",
   custom: "Other",
 };
