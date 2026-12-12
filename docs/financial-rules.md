@@ -7,7 +7,14 @@ These are the rules the code follows. Each one is covered by a test.
 - Amounts are whole numbers of the currency's minor unit, using the ISO 4217
   precision: two places for INR and USD, none for JPY, three for KWD.
 - Amounts on transactions are positive. The type says which way money moved.
+  The one exception is a balance correction, which can be negative.
 - When a decimal has to become minor units, halves round away from zero.
+- The currency list is bundled in `shared/currencies.json`: code, name, symbol,
+  decimal places, and whether the symbol follows the number. Nothing is looked
+  up online.
+- Typed amounts follow the number format in Settings. A point or comma counts as
+  grouping only where it splits the digits correctly, so `12,50` is never read
+  as 1250. CSV files are read the same way, with a point as the expected mark.
 
 ## Currencies
 
@@ -19,6 +26,22 @@ These are the rules the code follows. Each one is covered by a test.
 ## Balances
 
 Balance = opening balance + income - expenses - transfers out + transfers in.
+
+## Kinds of entry
+
+- Spending and income are counted in cash flow, budgets and reports.
+- A transfer moves money between two of your accounts and is never counted.
+- A refund adds money back to an account and lowers its category's spending.
+  It is not income.
+- A split bill is one payment shared across categories. Each part counts in
+  its own category, and the parts must add up to the amount paid.
+- A loan EMI leaves the paying account in full. The principal reduces what is
+  owed on the loan account; the interest part counts as spending.
+- Money lent or borrowed is a transfer to or from a person account. A
+  positive person balance means they owe you, a negative one that you owe
+  them. It is never spending or income.
+- A balance correction brings an account to the balance counted by hand. It
+  changes the balance only, never income or spending.
 
 ## Cash flow
 
@@ -35,6 +58,9 @@ Balance = opening balance + income - expenses - transfers out + transfers in.
 - With carry forward on, the previous period's unspent amount is added, or its
   overspend subtracted. Only one period is carried, and nothing is carried
   into a budget's first period.
+- The history of a budget covers up to twelve periods. Earlier periods are
+  measured against the amount the budget is set to now, because past amounts
+  are not stored.
 - A template stores weekly and monthly budgets only. Applying one creates
   the budgets that are missing and leaves existing ones alone.
 

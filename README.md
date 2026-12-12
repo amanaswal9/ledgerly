@@ -28,10 +28,12 @@ which file to choose. You can also build the app yourself, as described below.
 
 - Accounts and wallets with balances derived from one ledger
 - Income, expenses and transfers, with categories, subcategories and tags
+- Refunds, split bills, loan EMIs, money lent or borrowed, and balance
+  corrections
 - Receipts attached to entries, stored inside the encrypted database
 - CSV import with column mapping and a preview, and CSV export
-- Weekly, monthly and custom budgets with optional carry forward, and
-  reusable budget templates
+- Weekly, monthly and custom budgets with optional carry forward, a history of
+  past periods and reusable templates
 - Savings goals, treated as allocations and not as spending
 - Investment holdings with manual valuations, average cost basis, portfolio
   history and CSV import and export of trades

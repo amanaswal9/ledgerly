@@ -41,6 +41,9 @@ each table. The points that matter most:
   There is no floating point anywhere in stored data.
 - A transaction's currency is copied from its account by the backend. The
   interface cannot supply a different one.
+- Income and spending come from one view, `money_lines`, which lists every
+  amount against the category it counts in: split parts, refunds as negative
+  spending, and EMI interest. Reports and budgets all read from it.
 - Account balances come from a single view, `account_balances`, which adds the
   opening balance to the account's entries. No balance is stored, so none can
   drift out of step.
