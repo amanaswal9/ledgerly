@@ -20,7 +20,6 @@ const KEYS: &[&str] = &[
     "landing_page",
     "dashboard_widgets",
     "auto_lock_minutes",
-    "date_format",
     "notifications_enabled",
     "notify_days_before",
 ];

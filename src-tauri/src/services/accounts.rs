@@ -80,7 +80,6 @@ pub fn list(conn: &Connection, include_archived: bool) -> AppResult<Vec<Account>
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-/// The currency an account is held in.
 /// The kind of an account, such as "loan" or "person".
 pub fn kind_of(conn: &Connection, id: i64) -> AppResult<String> {
     conn.query_row("SELECT kind FROM accounts WHERE id = ?1", [id], |row| {
@@ -90,6 +89,7 @@ pub fn kind_of(conn: &Connection, id: i64) -> AppResult<String> {
     .ok_or(AppError::NotFound("That account"))
 }
 
+/// The currency an account is held in.
 pub fn currency_of(conn: &Connection, id: i64) -> AppResult<String> {
     conn.query_row("SELECT currency FROM accounts WHERE id = ?1", [id], |row| {
         row.get(0)
