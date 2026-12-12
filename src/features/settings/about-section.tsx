@@ -1,8 +1,11 @@
 // Facts about the database, the app and the open-source software it is built on.
+import { useState } from "react";
 import { backup } from "@/lib/api";
 import { useAsync } from "@/lib/use-async";
 import { usePreferences } from "@/app/preferences";
+import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingRows } from "@/components/ui/feedback";
+import { LicencesDialog } from "./licences-dialog";
 import { SettingsSection } from "./settings-section";
 
 const APP_VERSION = "0.1.0";
@@ -15,7 +18,7 @@ const components = [
   { name: "rusqlite", licence: "MIT" },
   { name: "Recharts", licence: "MIT" },
   { name: "Lucide icons", licence: "ISC" },
-  { name: "IBM Plex Sans", licence: "SIL Open Font License 1.1" },
+  { name: "Instrument Sans", licence: "SIL Open Font License 1.1" },
   { name: "Tailwind CSS", licence: "MIT" },
   { name: "RustCrypto argon2", licence: "MIT or Apache-2.0" },
   { name: "RustCrypto chacha20poly1305", licence: "MIT or Apache-2.0" },
@@ -75,6 +78,8 @@ export function DatabaseSection() {
 }
 
 export function AboutSection() {
+  const [showLicences, setShowLicences] = useState(false);
+
   return (
     <SettingsSection title="About Ledgerly">
       <FactList
@@ -110,6 +115,14 @@ export function AboutSection() {
           ))}
         </tbody>
       </table>
+      <p className="mt-4 max-w-prose text-sm">
+        Ledgerly also includes many smaller libraries. The full licence text of every one of them
+        ships with the app and can be read offline.
+      </p>
+      <Button className="mt-3" onClick={() => setShowLicences(true)}>
+        Read all licences
+      </Button>
+      <LicencesDialog open={showLicences} onClose={() => setShowLicences(false)} />
     </SettingsSection>
   );
 }
