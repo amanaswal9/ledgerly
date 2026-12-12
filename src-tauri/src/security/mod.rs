@@ -30,7 +30,9 @@ const KDF_MEMORY_KIB: u32 = 64 * 1024;
 const KDF_PASSES: u32 = 3;
 const KDF_LANES: u32 = 1;
 
-pub const MIN_PASSPHRASE_CHARS: usize = 8;
+/// Applies to new passphrases only. Files sealed with a shorter one, from
+/// before this was raised, still open.
+pub const MIN_PASSPHRASE_CHARS: usize = 12;
 
 /// A derived key together with the salt that produced it. The key bytes are
 /// wiped from memory when this is dropped.
@@ -188,6 +190,18 @@ mod tests {
     #[test]
     fn short_passphrases_are_refused() {
         assert!(VaultKey::create("short").is_err());
+        assert!(VaultKey::create("eleven char").is_err());
+        assert!(VaultKey::create("twelve chars").is_ok());
+    }
+
+    #[test]
+    fn files_with_an_older_shorter_passphrase_still_open() {
+        let blob = VaultKey::derive("8 letter", [7; SALT_LEN])
+            .unwrap()
+            .seal(b"balance")
+            .unwrap();
+        let key = VaultKey::for_blob("8 letter", &blob).unwrap();
+        assert_eq!(key.open(&blob).unwrap().as_slice(), b"balance");
     }
 
     #[test]

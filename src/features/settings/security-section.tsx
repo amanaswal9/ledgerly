@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { MIN_PASSPHRASE_LENGTH, SettingsSection } from "./settings-section";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/passphrase";
+import { SettingsSection } from "./settings-section";
 
 type Action = "set" | "change" | "remove";
 

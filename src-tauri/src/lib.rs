@@ -10,6 +10,8 @@ pub mod security;
 pub mod services;
 pub mod state;
 
+use std::path::Path;
+
 use tauri::Manager;
 
 use services::{
@@ -28,6 +30,7 @@ pub fn run() {
             // The per-user data folder the operating system assigns to the app.
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
+            keep_private(&dir)?;
             app.manage(AppState::new(dir)?);
             Ok(())
         })
@@ -53,6 +56,7 @@ pub fn run() {
             transactions::transactions_set_category,
             transactions::transactions_export_csv,
             budgets::budgets_list,
+            budgets::budget_history,
             budgets::budget_save,
             budgets::budget_delete,
             goals::goals_list,
@@ -103,4 +107,32 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Ledgerly could not start");
+}
+
+/// Closes the data folder to other users of the same computer. Linux and macOS
+/// would otherwise let them read it. Windows already keeps app data private to
+/// each user.
+fn keep_private(dir: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    #[cfg(not(unix))]
+    let _ = dir;
+    Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn other_users_cannot_open_the_data_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        super::keep_private(dir.path()).unwrap();
+        let mode = std::fs::metadata(dir.path()).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
 }

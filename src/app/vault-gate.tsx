@@ -5,6 +5,7 @@ import type { VaultStatus } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/feedback";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/passphrase";
 
 interface VaultControls {
   encrypted: boolean;
@@ -23,8 +24,6 @@ export function useVault(): VaultControls {
   }
   return controls;
 }
-
-const MIN_PASSPHRASE_LENGTH = 8;
 
 // Stands between the user and the app until the data is open. First run asks
 // whether to protect it with a passphrase; later runs ask for that passphrase.

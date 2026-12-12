@@ -17,6 +17,11 @@ use crate::error::{AppError, AppResult};
 use crate::security::VaultKey;
 use crate::state::AppState;
 
+/// The largest backup that can be made or restored. The whole file is held in
+/// memory, so without a limit a huge file could bring the device to a halt.
+/// This leaves room for a couple of hundred receipts at their full size.
+const MAX_BACKUP_BYTES: u64 = 1024 * 1024 * 1024;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DatabaseInfo {
@@ -41,6 +46,12 @@ pub fn backup_export(
 
     let image = Zeroizing::new(store.image()?);
     let sealed = VaultKey::create(&passphrase)?.seal(&image)?;
+    // Never hand out a backup that could not be restored later.
+    if sealed.len() as u64 > MAX_BACKUP_BYTES {
+        return Err(AppError::invalid(
+            "Backups can be up to 1 GB. Remove some large receipts and try again.",
+        ));
+    }
     files::write(&app, &path, &sealed)
 }
 
@@ -52,7 +63,12 @@ pub fn backup_restore(
     path: FilePath,
     passphrase: Zeroizing<String>,
 ) -> AppResult<()> {
-    let blob = files::read_up_to(&app, &path, u64::MAX)?;
+    let blob = files::read_up_to(&app, &path, MAX_BACKUP_BYTES + 1)?;
+    if blob.len() as u64 > MAX_BACKUP_BYTES {
+        return Err(AppError::invalid(
+            "That file is larger than 1 GB, which is more than a Ledgerly backup can be.",
+        ));
+    }
     let image = VaultKey::for_blob(&passphrase, &blob)?.open(&blob)?;
 
     let mut slot = state.slot();

@@ -33,6 +33,7 @@ getrandom = "0.3"
 zeroize = { version = "1", features = ["serde"] }
 
 [dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 tempfile = "3"
 
 [profile.release]

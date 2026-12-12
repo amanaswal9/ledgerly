@@ -16,6 +16,3 @@ export function SettingsSection({ title, description, children }: SettingsSectio
     </section>
   );
 }
-
-// Shortest passphrase the backend accepts. Kept in step with the Rust side.
-export const MIN_PASSPHRASE_LENGTH = 8;

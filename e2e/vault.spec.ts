@@ -9,8 +9,8 @@ test.describe("first run", () => {
   });
 
   test("refuses a passphrase that is too short", async ({ page }) => {
-    await page.getByLabel("Passphrase", { exact: true }).fill("short");
-    await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
+    await page.getByLabel("Passphrase", { exact: true }).fill("eleven char");
+    await expect(page.getByText("Use at least 12 characters.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Encrypt and start" })).toBeDisabled();
   });
 

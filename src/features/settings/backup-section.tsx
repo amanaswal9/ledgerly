@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { MIN_PASSPHRASE_LENGTH, SettingsSection } from "./settings-section";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/passphrase";
+import { SettingsSection } from "./settings-section";
 
 const BACKUP_EXTENSION = "ledgerly-backup";
 const fileFilters = [{ name: "Ledgerly backup", extensions: [BACKUP_EXTENSION] }];
@@ -135,7 +136,8 @@ function RestoreDialog({ path, onClose }: { path: string; onClose: () => void })
 
   const valid = passphrase.length > 0 && understood;
   // Show only the file name. The folder is the user's business, not the screen's.
-  const fileName = path.split(/[\\/]/).pop() ?? path;
+  // Android hands over a content address with no readable name in it.
+  const fileName = path.startsWith("content://") ? "the file you chose" : (path.split(/[\\/]/).pop() ?? path);
 
   const restore = async () => {
     if (!valid) {
