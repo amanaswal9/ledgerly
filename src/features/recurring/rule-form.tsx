@@ -8,6 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { DateField, MoneyField, SelectField, TextField } from "@/components/ui/field";
 import { ErrorState, LoadingRows } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
+import { isOwnAccount } from "@/features/accounts/account-kinds";
 import { describeFrequency, frequencyLabels } from "./frequency";
 
 interface RuleFormProps {
@@ -35,7 +36,7 @@ export function RuleForm({ rule, onClose, onSaved }: RuleFormProps) {
   const [endOn, setEndOn] = useState(rule?.endOn ?? "");
   const [busy, setBusy] = useState(false);
 
-  const accounts = lookups.data?.accounts ?? [];
+  const accounts = (lookups.data?.accounts ?? []).filter((item) => isOwnAccount(item) || item.id === rule?.accountId);
   const categories = (lookups.data?.categories ?? []).filter(
     (category) => category.kind === kind && (!category.archived || category.id === categoryId),
   );

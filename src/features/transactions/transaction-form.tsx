@@ -16,6 +16,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DateField, MoneyField, SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
+import { isOwnAccount } from "@/features/accounts/account-kinds";
 import { describeFrequency, frequencyLabels } from "@/features/recurring/frequency";
 import { CategoryOptions } from "./category-options";
 import { PendingReceipts, SavedReceipts, fileNameOf } from "./receipts-section";
@@ -96,7 +97,7 @@ export function TransactionForm({ transaction, accounts, categories, onClose, on
   const { locale } = usePreferences();
 
   // People and loans are not accounts you spend from, so they get their own pickers.
-  const own = accounts.filter((account) => account.kind !== "person" && account.kind !== "loan");
+  const own = accounts.filter(isOwnAccount);
   const loans = accounts.filter((account) => account.kind === "loan");
   const people = accounts.filter((account) => account.kind === "person");
 
@@ -563,8 +564,9 @@ export function TransactionForm({ transaction, accounts, categories, onClose, on
               Add a part
             </Button>
             <p className={cn("figure text-sm", leftToSplit === 0 ? "text-accent" : "text-muted")} aria-live="polite">
+              {/* Nothing to say until an amount has been typed. */}
               {leftToSplit === 0
-                ? "The parts add up"
+                ? partsTotal > 0 && "The parts add up"
                 : leftToSplit > 0
                   ? `${money(leftToSplit)} left to share out`
                   : `${money(-leftToSplit)} more than the total`}

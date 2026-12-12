@@ -379,7 +379,9 @@ export function TransactionsPage() {
         </>
       )}
 
-      {editing !== undefined && (
+      {/* The add button can open this page and the form at once. The form picks
+          its first account as it opens, so it waits until they are loaded. */}
+      {editing !== undefined && accounts.data && categories.data && (
         <TransactionForm
           transaction={editing}
           accounts={formAccounts}

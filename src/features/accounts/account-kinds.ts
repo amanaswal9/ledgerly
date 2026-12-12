@@ -1,4 +1,4 @@
-import type { AccountKind } from "@/lib/api";
+import type { Account, AccountKind } from "@/lib/api";
 
 // Display names for the account types, in the order the picker shows them.
 export const accountKindLabels: Record<AccountKind, string> = {
@@ -13,3 +13,9 @@ export const accountKindLabels: Record<AccountKind, string> = {
   person: "Person (money lent or borrowed)",
   custom: "Other",
 };
+
+// True for accounts you spend from or are paid into. People and loans only
+// keep track of money owed, so forms leave them out of the account pickers.
+export function isOwnAccount(account: Account): boolean {
+  return account.kind !== "person" && account.kind !== "loan";
+}

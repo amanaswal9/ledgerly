@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { SelectField } from "@/components/ui/field";
 import { Badge } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
+import { isOwnAccount } from "@/features/accounts/account-kinds";
 import { detectDelimiter, parseCsv } from "./csv";
 import { buildImportRows, guessMapping, importFields } from "./csv-import";
 import type { ColumnMapping, DateFormat, ImportField, ImportOptions } from "./csv-import";
@@ -41,7 +42,7 @@ export function ImportDialog({ accounts, categories, onClose, onImported }: Impo
   const [dateFormat, setDateFormat] = useState<DateFormat>("ymd");
   const [amountInMinorUnits, setAmountInMinorUnits] = useState(false);
   const [defaultKind, setDefaultKind] = useState<ImportOptions["defaultKind"]>("expense");
-  const [defaultAccountId, setDefaultAccountId] = useState<number | null>(accounts[0]?.id ?? null);
+  const [defaultAccountId, setDefaultAccountId] = useState<number | null>(accounts.find(isOwnAccount)?.id ?? null);
   const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -214,7 +215,7 @@ export function ImportDialog({ accounts, categories, onClose, onImported }: Impo
                   value={defaultAccountId ?? ""}
                   onChange={(event) => setDefaultAccountId(event.target.value ? Number(event.target.value) : null)}
                 >
-                  {accounts.map((account) => (
+                  {accounts.filter(isOwnAccount).map((account) => (
                     <option key={account.id} value={account.id}>
                       {account.name} ({account.currency})
                     </option>

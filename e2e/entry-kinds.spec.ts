@@ -105,3 +105,16 @@ test("each kind of entry has its own card", async ({ page }) => {
   await expect(page.getByRole("img", { name: "Groceries ₹1,450.00, Housing ₹1,050.00" })).toBeVisible();
   await expect(page.getByRole("img", { name: "₹2,400.00 off the loan, ₹16,000.00 interest" })).toBeVisible();
 });
+
+test("the add button works from another section while the accounts are still loading", async ({ page }) => {
+  await installFakeBackend(page, { delay: 250 });
+  await page.goto("/#/goals");
+  await page.getByRole("link", { name: "Add an entry" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  await dialog.getByLabel("Amount").fill("120");
+  await dialog.getByLabel("Title").fill("Tea");
+  // The account on show is the one that is used, without choosing it again.
+  await dialog.getByRole("button", { name: "Save spending" }).click();
+  expect(await savedInput(page)).toMatchObject({ kind: "expense", amount: 12000, accountId: 1 });
+});

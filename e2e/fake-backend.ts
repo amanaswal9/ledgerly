@@ -18,6 +18,8 @@ export interface FakeOptions {
   settings: Record<string, string>;
   // What the operating system says about notification permission.
   notificationPermission: "default" | "granted" | "denied";
+  // How long each command takes to answer, in milliseconds.
+  delay: number;
 }
 
 export interface RecordedCall {
@@ -48,6 +50,7 @@ const defaults: FakeOptions = {
   encrypted: false,
   settings: { default_currency: "INR", number_locale: "en-IN" },
   notificationPermission: "default",
+  delay: 0,
 };
 
 // Installs the fake before any page script runs. Call it before page.goto.
@@ -346,6 +349,9 @@ function fakeBackend(options: FakeOptions & { passphrase: string }) {
   window.__TAURI_INTERNALS__ = {
     invoke: async (command: string, args: Args = {}) => {
       fake.calls.push({ command, args: copy(args) });
+      if (options.delay > 0) {
+        await new Promise((resolve) => setTimeout(resolve, options.delay));
+      }
       const handler = handlers[command];
       if (!handler) {
         fake.unknown.push(command);
