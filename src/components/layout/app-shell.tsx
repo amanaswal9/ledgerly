@@ -74,7 +74,7 @@ function Rail() {
       >
         <Plus size={22} strokeWidth={2.6} aria-hidden />
       </Link>
-      <nav ref={links} aria-label="Main" className="relative flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
+      <nav ref={links} aria-label="Main" className="relative flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none]">
         <NavHighlight container={links} className="rounded-2xl bg-surface shadow-[inset_0_0_0_1px_var(--rule)]" />
         {navigation.map((item) => (
           <RailLink key={item.path} item={item} />

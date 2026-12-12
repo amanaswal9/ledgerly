@@ -134,6 +134,16 @@ test.describe("phone", () => {
     expect(errors).toEqual([]);
   });
 
+  test("budget rings line up with the page", async ({ page }) => {
+    await installFakeBackend(page);
+    await page.goto("/");
+    // Wide enough that the two sample rings have to scroll.
+    await page.addStyleTag({ content: ".ring-row > * { min-width: 300px }" });
+    const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const ring = await page.locator(".ring-row > *").first().boundingBox();
+    expect(Math.round(ring!.x)).toBe(Math.round(heading!.x));
+  });
+
   test("does not scroll sideways on any section", async ({ page }) => {
     await installFakeBackend(page);
     await page.goto("/");

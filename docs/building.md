@@ -181,7 +181,7 @@ tests.
 
 - Backend: formatter, linter and 111 tests pass on Windows 11, and 112 on Linux,
   where one more checks the permissions of the data folder.
-- Interface: type-check, 84 unit tests and 53 end-to-end tests pass.
+- Interface: type-check, 84 unit tests and 54 end-to-end tests pass.
 - A release build starts on Windows 11, and the `.msi` installer is produced.
 - The end-to-end run opens every section. Analytics, investments, calendar and
   settings were also reviewed by eye from its screenshots.

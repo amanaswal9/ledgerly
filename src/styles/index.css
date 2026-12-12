@@ -302,6 +302,8 @@
     gap: 1rem;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    /* Keeps the first ring in line with the page instead of at the edge. */
+    scroll-padding-inline: 1rem;
     scrollbar-width: none;
   }
 

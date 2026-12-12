@@ -73,7 +73,7 @@ test("the highlight follows the current section", async ({ page }) => {
 test("motion is turned off for people who ask for less of it", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await installFakeBackend(page);
-  await page.goto("/");
+  await page.goto("/#/dashboard");
   const duration = await page.locator(".page-enter").evaluate((element) => getComputedStyle(element).animationDuration);
   expect(parseFloat(duration)).toBeLessThan(0.001);
 });
